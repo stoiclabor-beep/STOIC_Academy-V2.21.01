@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>STOIC | Forum Live Meeting Room</title>
+  <link rel="stylesheet" href="meeting.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- MediaPipe Face Detection untuk deteksi Host tidak terlihat di kamera > 5 menit -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/face_detection.js" crossorigin="anonymous"></script>
+</head>
+<body>
+
+  <!-- WAITING ROOM OVERLAY (UNTUK PARTISIPAN SEBELUM DI-ACC HOST) -->
+  <div id="waitingRoomOverlay" class="overlay-screen" style="display:flex;">
+    <div class="overlay-card">
+      <div class="pulse-ring"></div>
+      <h2 id="waitingTitle">Menunggu Persetujuan Host...</h2>
+      <p id="waitingSub">Host forum sedang meninjau permintaan bergabung Anda ke dalam ruangan.</p>
+    </div>
+  </div>
+
+  <!-- MAIN WORKSPACE -->
+  <div id="meetingShell" class="meeting-shell" style="display:none;">
+    
+    <!-- AREA KIRI: MAIN ROOM (KAMERA / BOARD MANAGER) -->
+    <main class="main-stage">
+      <header class="stage-topbar">
+        <div>
+          <span class="live-badge">● LIVE SESSION</span>
+          <h1 id="meetingRoomTitle">Forum Assembly Room</h1>
+        </div>
+        <div class="stage-meta">
+          <span id="myRoleBadge" class="role-pill">PARTICIPANT</span>
+          <span id="camTimerBadge" class="timer-pill" style="display:none;">Cam Away: 00:00</span>
+        </div>
+      </header>
+
+      <!-- VIEW 1: CAMERA GRID (MAIN ROOM) -->
+      <section id="cameraGridStage" class="camera-grid">
+        <div class="video-tile is-self" id="localVideoTile">
+          <video id="localVideo" autoplay muted playsinline></video>
+          <div class="tile-label">Anda (Local) <span id="localMuteTag"></span></div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: BOARD MANAGER PLACEHOLDER (AKAN DIISI DI FASE 3) -->
+      <section id="boardManagerStage" class="board-stage" style="display:none;">
+        <div class="board-header">
+          <h3>Meeting's Board Manager</h3>
+          <button type="button" id="backToCamerasBtn" class="btn-secondary">← Kembali ke Kamera</button>
+        </div>
+        <div class="board-placeholder">
+          <p>Sandbox Board &amp; Mapping Board (Fase 3) siap diintegrasikan di area ini. Speaker aktif memegang kendali penuh.</p>
+        </div>
+      </section>
+
+      <!-- POPUP MESSENGER (ALIGN CENTER BOTTOM SAAT SIDEBAR MESSENGER TERTUTUP) -->
+      <div id="chatBottomPopup" class="chat-bottom-popup" style="display:none;"></div>
+
+      <!-- CONTROL BAR BAWAH -->
+      <footer class="stage-controls">
+        <button type="button" id="toggleMicBtn" class="ctrl-btn is-on">🎙️ Mic On</button>
+        <button type="button" id="toggleCamBtn" class="ctrl-btn is-on">📷 Cam On</button>
+        <button type="button" id="openHostPanelBtn" class="ctrl-btn" style="display:none;">🛡️ Host Panel</button>
+        <button type="button" id="leaveMeetingBtn" class="ctrl-btn is-danger">Leave / End</button>
+      </footer>
+    </main>
+
+    <!-- AREA KANAN: SIDEBAR DENGAN MINI ICON NAVBAR DI ATAS -->
+    <aside class="meeting-sidebar">
+      <!-- MINI ICON NAVBAR -->
+      <nav class="mini-icon-nav" aria-label="Meeting Tools">
+        <button type="button" class="mini-nav-btn is-active" data-pane="pane-participants" title="Participants">👥</button>
+        <button type="button" class="mini-nav-btn" data-pane="pane-flowing-log" title="Flowing Log (Live Transcript)">🎙️</button>
+        <button type="button" class="mini-nav-btn" data-pane="pane-messenger" title="Messenger (Group Chat)">💬</button>
+        <button type="button" class="mini-nav-btn" data-pane="pane-backdoor" title="Backdoor (Private DM)">🕵️</button>
+        <button type="button" class="mini-nav-btn" data-pane="pane-summarize" title="AI Summarize">✨</button>
+        <button type="button" class="mini-nav-btn" data-pane="pane-notula" title="Notula Board">📝</button>
+      </nav>
+
+      <!-- ISI PANEL SIDEBAR -->
+      <div class="sidebar-panes">
+        <!-- 1. PARTICIPANTS -->
+        <div id="pane-participants" class="sidebar-pane is-active">
+          <div class="pane-header">Participants (<span id="participantCount">1</span>)</div>
+          <div id="participantsList" class="pane-scroll-list"></div>
+        </div>
+
+        <!-- 2. FLOWING LOG -->
+        <div id="pane-flowing-log" class="sidebar-pane">
+          <div class="pane-header">Flowing Log (Live STT)</div>
+          <div id="flowingLogList" class="pane-scroll-list">
+            <p class="muted-note">Transkrip suara otomatis akan muncul di Fase 2...</p>
+          </div>
+        </div>
+
+        <!-- 3. MESSENGER -->
+        <div id="pane-messenger" class="sidebar-pane">
+          <div class="pane-header">Messenger (All Participants)</div>
+          <div id="groupChatList" class="pane-scroll-list"></div>
+          <form id="groupChatForm" class="chat-input-row">
+            <input type="text" id="groupChatInput" placeholder="Kirim pesan ke semua..." required>
+            <button type="submit">Kirim</button>
+          </form>
+        </div>
+
+        <!-- 4. BACKDOOR -->
+        <div id="pane-backdoor" class="sidebar-pane">
+          <div class="pane-header">Backdoor (Private Chat)</div>
+          <p class="muted-note">Pilih partisipan untuk pesan privat (Fase 2).</p>
+        </div>
+
+        <!-- 5. SUMMARIZE -->
+        <div id="pane-summarize" class="sidebar-pane">
+          <div class="pane-header">AI Summarize</div>
+          <p class="muted-note">Ringkasan otomatis untuk peserta terlambat (Fase 2).</p>
+        </div>
+
+        <!-- 6. NOTULA -->
+        <div id="pane-notula" class="sidebar-pane">
+          <div class="pane-header">Notula Board</div>
+          <p class="muted-note">Catatan resmi Notulis (Fase 2).</p>
+        </div>
+      </div>
+
+      <!-- TOMBOL BOARD MANAGER DI BAGIAN BAWAH SIDEBAR -->
+      <div class="sidebar-bottom-action">
+        <button type="button" id="openBoardManagerBtn" class="board-manager-btn">
+          🧩 Board Manager
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- HOST MEETING PANEL MODAL (WAITING ROOM, ABSENSI mm:ss, COMMITTEE, FEEDBACK) -->
+  <div id="hostPanelModal" class="modal-backdrop" style="display:none;">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3>Host Meeting Panel &amp; Governance</h3>
+        <button type="button" id="closeHostPanelBtn" class="close-x">✕</button>
+      </div>
+
+      <div class="host-tabs">
+        <button type="button" class="host-tab is-active" data-htab="htab-lobby">Waiting Room</button>
+        <button type="button" class="host-tab" data-htab="htab-committee">Committee &amp; Roles</button>
+        <button type="button" class="host-tab" data-htab="htab-attendance">Absensi (mm:ss)</button>
+        <button type="button" class="host-tab" data-htab="htab-feedback">Meeting Notes (Feedback)</button>
+      </div>
+
+      <div id="htab-lobby" class="host-tab-pane is-active">
+        <div id="waitingQueueList" class="pane-scroll-list"></div>
+      </div>
+
+      <div id="htab-committee" class="host-tab-pane">
+        <p class="muted-note">Tunjuk atau berhentikan peran Co-Host, Notulist, dan Active Speaker (pemegang Board Manager).</p>
+        <div id="committeeList" class="pane-scroll-list"></div>
+      </div>
+
+      <div id="htab-attendance" class="host-tab-pane">
+        <table class="attendance-table">
+          <thead>
+            <tr>
+              <th>Partisipan</th>
+              <th>Masuk</th>
+              <th>Keluar</th>
+              <th>Durasi (mm:ss)</th>
+            </tr>
+          </thead>
+          <tbody id="attendanceTableBody"></tbody>
+        </table>
+      </div>
+
+      <div id="htab-feedback" class="host-tab-pane">
+        <div id="hostFeedbackList" class="pane-scroll-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL MEETING NOTES (FEEDBACK AKHIR SAAT KELUAR / RAPAT SELESAI) -->
+  <div id="meetingNotesModal" class="modal-backdrop" style="display:none;">
+    <div class="modal-card">
+      <h3>Meeting Notes &amp; Quality Feedback</h3>
+      <form id="meetingNotesForm" class="feedback-form">
+        <label>1. Apakah meeting ini berkualitas?</label>
+        <div class="radio-row">
+          <label><input type="radio" name="isQuality" value="yes" required> Ya</label>
+          <label><input type="radio" name="isQuality" value="no" required> Tidak</label>
+        </div>
+
+        <div id="whyQualityGroup" style="display:none;">
+          <label for="qualityReasonInput">Mengapa? *</label>
+          <textarea id="qualityReasonInput" rows="2" placeholder="Jelaskan alasan penilaian kualitas rapat ini..." required></textarea>
+        </div>
+
+        <div>
+          <label for="improvementInput">2. Bantu host mengembangkan kualitas meeting *</label>
+          <textarea id="improvementInput" rows="3" placeholder="Tulis masukan (misal: catatan partisipan yang kurang berkontribusi atau saran jalannya rapat)..." required></textarea>
+        </div>
+
+        <button type="submit" class="btn-primary">Kirim Feedback &amp; Keluar</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="meeting.js"></script>
+</body>
+</html>

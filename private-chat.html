@@ -1,0 +1,1594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>STOIC | Private Contact (Direct Message)</title>
+  <link rel="icon" type="image/png" href="assets/media/stoic_ico.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #050505;
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .dm-topbar {
+      height: 60px;
+      padding: 0 24px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #08090c;
+      flex-shrink: 0;
+    }
+    .dm-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: #fff;
+      font-size: 13px;
+      letter-spacing: 1.5px;
+      font-weight: 500;
+    }
+    .dm-brand img { height: 24px; }
+    .dm-nav-links { display: flex; gap: 10px; }
+    .pill-link {
+      text-decoration: none;
+      color: #94a3b8;
+      font-size: 12px;
+      padding: 6px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      transition: 0.2s;
+    }
+    .pill-link:hover { color: #fff; border-color: rgba(255, 255, 255, 0.35); }
+
+    .dm-shell {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      height: calc(100vh - 60px);
+      overflow: hidden;
+    }
+    @media (max-width: 768px) {
+      .dm-shell { grid-template-columns: 1fr; }
+      .dm-sidebar.is-hidden-mobile { display: none; }
+      .dm-chat-pane.is-hidden-mobile { display: none; }
+    }
+
+    .dm-sidebar {
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+      background: #07080b;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .sidebar-header {
+      padding: 16px 20px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .my-handle {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .my-handle span.online-badge {
+      font-size: 10.5px;
+      font-weight: 500;
+      color: #86efac;
+      background: rgba(34, 197, 94, 0.12);
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .my-id-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      padding: 6px 10px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      font-size: 12px;
+    }
+    .my-id-bar code {
+      font-family: monospace;
+      color: #93c5fd;
+      font-size: 12.5px;
+      letter-spacing: 0.5px;
+    }
+    .copy-id-btn {
+      background: rgba(255, 255, 255, 0.1);
+      color: #f8fafc;
+      border: none;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .copy-id-btn:hover { background: rgba(255, 255, 255, 0.2); }
+
+    .search-box { position: relative; }
+    .search-box input {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #fff;
+      padding: 9px 14px 9px 36px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-family: monospace;
+      text-transform: uppercase;
+    }
+    .search-box input::placeholder {
+      font-family: 'Inter', sans-serif;
+      text-transform: none;
+    }
+    .search-box input:focus {
+      outline: none;
+      border-color: rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.09);
+    }
+    .search-box svg {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #64748b;
+    }
+
+    .sidebar-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding-bottom: 16px;
+    }
+    .sidebar-scroll::-webkit-scrollbar { width: 4px; }
+    .sidebar-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 4px; }
+
+    .sidebar-section-label {
+      padding: 14px 20px 6px;
+      font-size: 11px;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: #64748b;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .user-list { padding: 4px 10px; }
+
+    .user-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: background 0.2s;
+      margin-bottom: 4px;
+    }
+    .user-row:hover { background: rgba(255, 255, 255, 0.05); }
+    .user-row.is-active { background: rgba(255, 255, 255, 0.1); }
+    .user-row.is-static { cursor: default; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.06); }
+    
+    .user-row.is-pinned-fin {
+      background: rgba(56, 189, 248, 0.09);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+    }
+    .pin-chip {
+      font-size: 9.5px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(56, 189, 248, 0.22);
+      color: #7dd3fc;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .avatar-circle {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      font-size: 14px;
+      color: #e2e8f0;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .avatar-circle img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .user-meta { flex: 1; min-width: 0; }
+    .user-name-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: #f8fafc;
+    }
+    .user-name-line span.name-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .role-chip {
+      font-size: 9.5px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+      letter-spacing: 0.5px;
+      flex-shrink: 0;
+    }
+    .user-sub-line {
+      font-size: 12px;
+      color: #64748b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+    .unread-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #38bdf8;
+      flex-shrink: 0;
+    }
+
+    .conn-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .btn-conn-add, .btn-conn-acc {
+      background: #f8fafc;
+      color: #050505;
+      border: none;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-conn-add:hover, .btn-conn-acc:hover { opacity: 0.88; }
+    .btn-conn-rej {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .btn-conn-pending {
+      background: rgba(255, 255, 255, 0.08);
+      color: #94a3b8;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+    }
+
+    .dm-chat-pane {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+      background: #050505;
+      position: relative;
+    }
+
+    .empty-chat-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 32px;
+      color: #94a3b8;
+    }
+    .empty-icon-ring {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+      color: #fff;
+    }
+
+    .chat-header {
+      height: 68px;
+      padding: 0 24px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(8, 9, 12, 0.9);
+      flex-shrink: 0;
+    }
+    .chat-peer-info { display: flex; align-items: center; gap: 12px; }
+    .mobile-back-btn {
+      display: none;
+      background: none;
+      border: none;
+      color: #fff;
+      font-size: 18px;
+      cursor: pointer;
+      margin-right: 4px;
+    }
+    @media (max-width: 768px) { .mobile-back-btn { display: inline-block; } }
+
+    .messages-feed {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .messages-feed::-webkit-scrollbar { width: 5px; }
+    .messages-feed::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 4px; }
+
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 68%;
+    }
+    .msg-row.is-mine {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+    .msg-row.is-theirs {
+      align-self: flex-start;
+      align-items: flex-start;
+    }
+
+    .msg-bubble {
+      padding: 10px 15px;
+      border-radius: 18px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      word-wrap: break-word;
+      white-space: pre-wrap;
+    }
+    .msg-row.is-mine .msg-bubble {
+      background: #f8fafc;
+      color: #050505;
+      border-bottom-right-radius: 4px;
+    }
+    .msg-row.is-theirs .msg-bubble {
+      background: #16181f;
+      color: #f1f5f9;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-bottom-left-radius: 4px;
+    }
+    .msg-time {
+      font-size: 10px;
+      color: #64748b;
+      margin-top: 4px;
+      padding: 0 4px;
+    }
+
+    .chat-composer {
+      padding: 14px 20px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      background: #07080b;
+      flex-shrink: 0;
+    }
+    .composer-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      padding: 6px 8px 6px 18px;
+    }
+    .composer-pill input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 13.5px;
+      font-family: inherit;
+    }
+    .composer-pill input:focus { outline: none; }
+    .send-btn {
+      background: #ffffff;
+      color: #050505;
+      border: none;
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .send-btn:hover { opacity: 0.88; }
+    .send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .attach-btn {
+      background: none;
+      border: none;
+      color: #94a3b8;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      padding: 4px;
+      transition: color 0.2s;
+    }
+    .attach-btn:hover { color: #ffffff; }
+    .attach-preview-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: #e0f2fe;
+      font-size: 12px;
+      padding: 6px 14px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+    }
+    .msg-attachment-img {
+      max-width: 240px;
+      max-height: 240px;
+      border-radius: 12px;
+      display: block;
+      margin-bottom: 6px;
+      cursor: pointer;
+    }
+    .msg-attachment-pdf {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 500;
+      text-decoration: none;
+      margin-bottom: 4px;
+      background: rgba(59, 130, 246, 0.18);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+    }
+    .msg-row.is-mine .msg-attachment-pdf {
+      background: #0f172a;
+      color: #f8fafc;
+    }
+    /* GOVERNANCE FORM CARDS IN DM */
+    .gov-card {
+      background: #0d1017;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 14px;
+      padding: 14px 16px;
+      color: #f8fafc;
+      min-width: 260px;
+      max-width: 360px;
+      white-space: normal;
+    }
+    .gov-card-tag {
+      font-size: 10px;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: #7dd3fc;
+      font-weight: 600;
+      margin-bottom: 6px;
+      display: block;
+    }
+    .gov-card h4 {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #fff;
+    }
+    .gov-card p {
+      font-size: 12.5px;
+      color: #cbd5e1;
+      line-height: 1.5;
+      margin-bottom: 10px;
+    }
+    .gov-vote-block {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 8px;
+    }
+    .gov-vote-label {
+      font-size: 12px;
+      color: #e2e8f0;
+      margin-bottom: 7px;
+      display: block;
+    }
+    .gov-btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .gov-btn-agree {
+      background: #22c55e;
+      color: #050505;
+      border: none;
+      padding: 6px 13px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .gov-btn-disagree {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      padding: 6px 13px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .gov-btn-primary {
+      background: #38bdf8;
+      color: #050505;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .gov-status-note {
+      font-size: 11.5px;
+      color: #94a3b8;
+      font-style: italic;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="dm-topbar">
+    <a href="home.html" class="dm-brand">
+      <img src="assets/media/stoic_main_logo.png" alt="STOIC">
+      <span>STOIC DIRECT</span>
+    </a>
+    <div class="dm-nav-links">
+      <a href="forum.html" class="pill-link">← Hall</a>
+      <a href="home.html" class="pill-link">Portal</a>
+    </div>
+  </header>
+
+  <div class="dm-shell">
+    <aside class="dm-sidebar" id="dmSidebar">
+      <div class="sidebar-header">
+        <div class="my-handle">
+          <div id="myProfileName">Loading...</div>
+          <span class="online-badge">ONLINE</span>
+        </div>
+
+        <div class="my-id-bar">
+          <div>
+            <span style="color: #64748b; font-size: 11px;">My ID: </span>
+            <code id="myStoicIdDisplay">STOIC-......</code>
+          </div>
+          <button type="button" class="copy-id-btn" id="copyMyIdBtn">Copy ID</button>
+        </div>
+
+        <div class="search-box">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" id="userSearchInput" placeholder="Masukkan STOIC-ID (e.g. STOIC-A9K2M4)...">
+        </div>
+      </div>
+
+      <div class="sidebar-scroll">
+        <div id="searchPeopleSection" style="display: none;">
+          <div class="sidebar-section-label">Search Result by ID</div>
+          <div class="user-list" id="searchPeopleList"></div>
+        </div>
+
+        <div id="incomingRequestsSection" style="display: none;">
+          <div class="sidebar-section-label">
+            <span>Connection Requests</span>
+            <span id="incomingReqCount" style="color: #fde047;">0</span>
+          </div>
+          <div class="user-list" id="incomingRequestsList"></div>
+        </div>
+
+        <div class="sidebar-section-label">Friend List &amp; Chats</div>
+        <div class="user-list" id="friendListContainer"></div>
+      </div>
+    </aside>
+
+    <section class="dm-chat-pane is-hidden-mobile" id="dmChatPane">
+      <div class="empty-chat-state" id="emptyChatState">
+        <div class="empty-icon-ring">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          </svg>
+        </div>
+        <h3 style="color: #fff; font-weight: 400; font-size: 19px; margin-bottom: 6px;">Your Private Messages</h3>
+        <p style="font-size: 13px; max-width: 350px;">Masukkan <strong>STOIC-ID</strong> akun tujuan di kolom pencarian kiri dan kirim permintaan <strong>Add Connection</strong> untuk mulai berteman &amp; mengirim pesan.</p>
+      </div>
+
+      <div id="activeChatWrapper" style="display: none; flex-direction: column; height: 100%; min-height: 0; overflow: hidden;">
+        <div class="chat-header">
+          <div class="chat-peer-info">
+            <button type="button" class="mobile-back-btn" id="mobileBackBtn">←</button>
+            <div class="avatar-circle" id="peerAvatar">U</div>
+            <div>
+              <div style="font-size: 14px; font-weight: 500;" id="peerName">User Name</div>
+              <div style="font-size: 11.5px; color: #64748b;" id="peerSubtitle">STOIC-ID • Institution</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="messages-feed" id="messagesFeed"></div>
+
+        <form class="chat-composer" id="dmSendForm">
+          <div class="attach-preview-bar" id="attachPreviewBar">
+            <span id="attachPreviewName">file.pdf</span>
+            <button type="button" id="clearAttachBtn" style="background:none; border:none; color:#fca5a5; cursor:pointer; font-weight:600;">✕</button>
+          </div>
+          <div class="composer-pill">
+            <input type="file" id="dmFileInput" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.pdf" style="display:none;">
+            <button type="button" class="attach-btn" id="dmAttachBtn" title="Lampirkan Gambar atau PDF">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
+              </svg>
+            </button>
+            <input type="text" id="dmMessageInput" placeholder="Message atau lampirkan Gambar / PDF..." autocomplete="off">
+            <button type="submit" class="send-btn" id="dmSendBtn">Send</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const SUPABASE_URL = 'https://pkhvqhfjxthhrfdldrqq.supabase.co';
+      const SUPABASE_ANON_KEY = 'sb_publishable_GeUb7P-jm3HSKijAl36ZeA_rPb_c9mZ';
+      const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session || !session.user) {
+        alert('Silakan Sign In terlebih dahulu di halaman utama untuk mengakses Private Contact.');
+        window.location.replace('home.html');
+        return;
+      }
+
+      const me = session.user;
+      const escapeHtml = (str) => {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      };
+
+      const normalizeId = (val) => {
+        if (!val || val === 'undefined' || val === 'null' || String(val).trim() === '') {
+          return null;
+        }
+        return String(val).trim();
+      };
+      let allUsers = [];
+      let allConnections = [];
+      let allMyMessages = [];
+      let selectedPeer = null;
+
+      const { data: myProf } = await sb.from('profiles').select('*').eq('id', me.id).single();
+      document.getElementById('myProfileName').textContent = myProf?.full_name || me.email.split('@')[0];
+
+      const myStoicId = myProf?.stoic_id || 'STOIC-UNSET';
+      document.getElementById('myStoicIdDisplay').textContent = myStoicId;
+
+      document.getElementById('copyMyIdBtn').addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(myStoicId);
+          const btn = document.getElementById('copyMyIdBtn');
+          btn.textContent = 'Copied!';
+          setTimeout(() => { btn.textContent = 'Copy ID'; }, 1800);
+        } catch {
+          alert('ID Kamu: ' + myStoicId);
+        }
+      });
+
+      const getInitials = (name) => {
+        if (!name) return '?';
+        return name.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
+      };
+
+      const renderAvatarInner = (u) => {
+        if (u?.avatar_url) {
+          return `<img src="${u.avatar_url}" alt="${u.full_name || 'User'}">`;
+        }
+        return getInitials(u?.full_name);
+      };
+
+      let allInvitationsMap = new Map();
+      let allProjectsMap = new Map();
+
+      async function refreshAllData() {
+        const [{ data: profiles, error: profErr }, { data: conns }, { data: msgs }, { data: invs }, { data: projs }] = await Promise.all([
+          sb.from('profiles')
+            .select('*')
+            .neq('id', me.id)
+            .order('full_name', { ascending: true }),
+          sb.from('user_connections')
+            .select('*')
+            .or(`requester_id.eq.${me.id},addressee_id.eq.${me.id}`),
+          sb.from('direct_messages')
+            .select('*')
+            .or(`sender_id.eq.${me.id},receiver_id.eq.${me.id}`)
+            .order('created_at', { ascending: true }),
+          sb.from('project_invitations')
+            .select('id, project_id, status'),
+          sb.from('projects')
+            .select('id, approval_stage, status')
+        ]);
+
+        if (profErr) console.error('Profiles load error:', profErr);
+
+        allUsers = profiles || [];
+        allConnections = conns || [];
+        allMyMessages = msgs || [];
+        allInvitationsMap = new Map((invs || []).map(i => [String(i.id), i.status]));
+        allProjectsMap = new Map((projs || []).map(p => [String(p.id), p]));
+
+        renderIncomingRequests();
+        renderFriendList();
+        renderSearchByStoicId(document.getElementById('userSearchInput').value);
+
+        if (selectedPeer) {
+          const updatedPeer = allUsers.find(u => u.id === selectedPeer.id);
+          if (updatedPeer) selectedPeer = updatedPeer;
+          renderConversation(selectedPeer);
+        }
+      }
+
+      function getConnectionBetween(otherId) {
+        return allConnections.find(c =>
+          (c.requester_id === me.id && c.addressee_id === otherId) ||
+          (c.requester_id === otherId && c.addressee_id === me.id)
+        );
+      }
+
+      function renderIncomingRequests() {
+        const secEl = document.getElementById('incomingRequestsSection');
+        const listEl = document.getElementById('incomingRequestsList');
+        const countEl = document.getElementById('incomingReqCount');
+
+        const incoming = allConnections.filter(c => c.addressee_id === me.id && c.status === 'pending');
+        countEl.textContent = incoming.length;
+
+        if (!incoming.length) {
+          secEl.style.display = 'none';
+          listEl.innerHTML = '';
+          return;
+        }
+
+        secEl.style.display = 'block';
+        listEl.innerHTML = incoming.map(conn => {
+          const sender = allUsers.find(u => u.id === conn.requester_id);
+          if (!sender) return '';
+
+          return `
+            <div class="user-row is-static">
+              <div class="avatar-circle">${renderAvatarInner(sender)}</div>
+              <div class="user-meta">
+                <div class="user-name-line">
+                  <span class="name-text">${escapeHtml(sender.full_name)}</span>
+                </div>
+                <div class="user-sub-line" style="font-family:monospace; color:#93c5fd;">${sender.stoic_id || '-'}</div>
+              </div>
+              <div class="conn-actions">
+                <button type="button" class="btn-conn-acc" data-acc-id="${conn.id}">ACC</button>
+                <button type="button" class="btn-conn-rej" data-rej-id="${conn.id}">Reject</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('[data-acc-id]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            btn.disabled = true;
+            await sb.from('user_connections').update({ status: 'accepted', updated_at: new Date().toISOString() }).eq('id', btn.dataset.accId);
+            await refreshAllData();
+          });
+        });
+
+        listEl.querySelectorAll('[data-rej-id]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            btn.disabled = true;
+            await sb.from('user_connections').update({ status: 'rejected', updated_at: new Date().toISOString() }).eq('id', btn.dataset.rejId);
+            await refreshAllData();
+          });
+        });
+      }
+
+      function isPinnedFinancialAppeal(userId) {
+        const conv = allMyMessages.filter(m => m.sender_id === userId || m.receiver_id === userId);
+        let lastActionIdx = -1;
+        for (let i = conv.length - 1; i >= 0; i--) {
+          const body = conv[i].body || '';
+          if (
+            conv[i].sender_id === userId &&
+            (body.startsWith('[BANDING AFFILIATION') || body.startsWith('[GOV_'))
+          ) {
+            lastActionIdx = i;
+            break;
+          }
+        }
+        if (lastActionIdx === -1) return false;
+        const hasMyReply = conv.slice(lastActionIdx + 1).some(m => m.sender_id === me.id);
+        return !hasMyReply;
+      }
+
+      function renderFriendList() {
+        const listEl = document.getElementById('friendListContainer');
+        const acceptedIds = new Set(
+          allConnections
+            .filter(c => c.status === 'accepted')
+            .map(c => (c.requester_id === me.id ? c.addressee_id : c.requester_id))
+        );
+
+        // Ambil semua ID lawan bicara yang punya riwayat chat dengan saya
+        const msgPartnerIds = new Set(
+          allMyMessages.map(m => (m.sender_id === me.id ? m.receiver_id : m.sender_id))
+        );
+
+        // Gabungkan teman accepted + pengirim DM (termasuk Affiliation dari Financial Report)
+        const targetIds = new Set([...acceptedIds, ...msgPartnerIds]);
+        targetIds.delete(me.id);
+
+        const chatUsers = Array.from(targetIds).map(uid => {
+          return allUsers.find(u => u.id === uid) || {
+            id: uid,
+            full_name: 'Affiliation Partner',
+            stoic_id: 'AFFILIATION',
+            institution: 'Financial Report'
+          };
+        });
+
+        // Sort: Pinned Financial Appeal selalu paling atas sebelum dibalas
+        chatUsers.sort((a, b) => {
+          const aPin = isPinnedFinancialAppeal(a.id);
+          const bPin = isPinnedFinancialAppeal(b.id);
+          if (aPin && !bPin) return -1;
+          if (!aPin && bPin) return 1;
+
+          const aMsgs = allMyMessages.filter(m => m.sender_id === a.id || m.receiver_id === a.id);
+          const bMsgs = allMyMessages.filter(m => m.sender_id === b.id || m.receiver_id === b.id);
+          const aLast = aMsgs.length ? new Date(aMsgs[aMsgs.length - 1].created_at).getTime() : 0;
+          const bLast = bMsgs.length ? new Date(bMsgs[bMsgs.length - 1].created_at).getTime() : 0;
+          return bLast - aLast;
+        });
+
+        if (!chatUsers.length) {
+          listEl.innerHTML = `<p style="padding: 12px 10px; font-size: 12px; color: #64748b; line-height: 1.5;">Belum ada teman terhubung. Masukkan <strong>STOIC-ID</strong> di kotak pencarian atas lalu klik <strong>Add Connection</strong>.</p>`;
+          return;
+        }
+
+        listEl.innerHTML = chatUsers.map(u => {
+          const conv = allMyMessages.filter(m => m.sender_id === u.id || m.receiver_id === u.id);
+          const lastMsg = conv.length ? conv[conv.length - 1] : null;
+          const hasUnread = conv.some(m => m.sender_id === u.id && m.receiver_id === me.id && !m.is_read);
+          const isActive = selectedPeer && selectedPeer.id === u.id;
+          const isPinned = isPinnedFinancialAppeal(u.id);
+
+          const subText = lastMsg
+            ? `${lastMsg.sender_id === me.id ? 'You: ' : ''}${lastMsg.body || (lastMsg.attachment_name ? '📎 ' + lastMsg.attachment_name : '')}`
+            : `${u.stoic_id || 'Connected'} • ${u.company_name || u.institution || 'Member'}`;
+
+          return `
+            <div class="user-row ${isActive ? 'is-active' : ''} ${isPinned ? 'is-pinned-fin' : ''}" data-friend-id="${u.id}">
+              <div class="avatar-circle">${renderAvatarInner(u)}</div>
+              <div class="user-meta">
+                <div class="user-name-line">
+                  <span class="name-text">${escapeHtml(u.full_name)}</span>
+                  ${isPinned ? '<span class="pin-chip">📌 PINNED</span>' : ''}
+                  ${u.role === 'admin' ? '<span class="role-chip">COUNCIL</span>' : ''}
+                </div>
+                <div class="user-sub-line" style="${hasUnread ? 'color:#f8fafc; font-weight:500;' : ''}">${subText}</div>
+              </div>
+              ${hasUnread ? '<span class="unread-dot"></span>' : ''}
+            </div>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('[data-friend-id]').forEach(row => {
+          row.addEventListener('click', () => {
+            const target = chatUsers.find(u => u.id === row.dataset.friendId);
+            if (target) openChatWith(target);
+          });
+        });
+      }
+
+      function renderSearchByStoicId(query = '') {
+        const secEl = document.getElementById('searchPeopleSection');
+        const listEl = document.getElementById('searchPeopleList');
+        const q = query.toUpperCase().trim();
+
+        if (!q) {
+          secEl.style.display = 'none';
+          listEl.innerHTML = '';
+          return;
+        }
+
+        secEl.style.display = 'block';
+        const matches = allUsers.filter(u => {
+          const sid = (u.stoic_id || '').toUpperCase();
+          return sid === q || sid.includes(q);
+        });
+
+        if (!matches.length) {
+          listEl.innerHTML = '<p style="padding: 10px 12px; font-size: 12px; color: #64748b;">STOIC-ID tidak ditemukan. Pastikan kode ID benar.</p>';
+          return;
+        }
+
+        listEl.innerHTML = matches.map(u => {
+          const conn = getConnectionBetween(u.id);
+          const orgName = u.company_name || u.institution || 'Member';
+          let actionHtml = '';
+
+          if (!conn || conn.status === 'rejected') {
+            actionHtml = `<button type="button" class="btn-conn-add" data-add-user="${u.id}">+ Add Connection</button>`;
+          } else if (conn.status === 'pending') {
+            actionHtml = `<span class="btn-conn-pending">${conn.requester_id === me.id ? 'Requested' : 'Incoming'}</span>`;
+          } else if (conn.status === 'accepted') {
+            actionHtml = `<button type="button" class="btn-conn-add" data-chat-user="${u.id}">Chat</button>`;
+          }
+
+          return `
+            <div class="user-row is-static">
+              <div class="avatar-circle">${renderAvatarInner(u)}</div>
+              <div class="user-meta">
+                <div class="user-name-line">
+                  <span class="name-text">${u.full_name}</span>
+                </div>
+                <div class="user-sub-line"><span style="font-family:monospace; color:#93c5fd;">${u.stoic_id}</span> • ${orgName}</div>
+              </div>
+              <div class="conn-actions">${actionHtml}</div>
+            </div>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('[data-add-user]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const targetId = btn.dataset.addUser;
+            btn.disabled = true;
+            btn.textContent = 'Sending...';
+
+            const existing = getConnectionBetween(targetId);
+            if (existing && existing.status === 'rejected') {
+              await sb.from('user_connections').delete().eq('id', existing.id);
+            }
+
+            const { error } = await sb.from('user_connections').insert({
+              requester_id: me.id,
+              addressee_id: targetId,
+              status: 'pending'
+            });
+
+            if (error) {
+              alert('Gagal mengirim permintaan: ' + error.message);
+            }
+            await refreshAllData();
+          });
+        });
+
+        listEl.querySelectorAll('[data-chat-user]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const target = allUsers.find(u => u.id === btn.dataset.chatUser);
+            if (target) openChatWith(target);
+          });
+        });
+      }
+
+      document.getElementById('userSearchInput').addEventListener('input', (e) => {
+        renderSearchByStoicId(e.target.value);
+      });
+
+      document.getElementById('mobileBackBtn').addEventListener('click', () => {
+        document.getElementById('dmSidebar').classList.remove('is-hidden-mobile');
+        document.getElementById('dmChatPane').classList.add('is-hidden-mobile');
+      });
+
+      async function openChatWith(peer) {
+        selectedPeer = peer;
+        document.getElementById('emptyChatState').style.display = 'none';
+        document.getElementById('activeChatWrapper').style.display = 'flex';
+
+        document.getElementById('dmSidebar').classList.add('is-hidden-mobile');
+        document.getElementById('dmChatPane').classList.remove('is-hidden-mobile');
+
+        const orgName = peer.company_name || peer.institution || 'STOIC Member';
+        document.getElementById('peerAvatar').innerHTML = renderAvatarInner(peer);
+        document.getElementById('peerName').textContent = peer.full_name;
+        document.getElementById('peerSubtitle').textContent = `${peer.stoic_id || ''} • ${orgName}`;
+
+        const unreadIds = allMyMessages
+          .filter(m => m.sender_id === peer.id && m.receiver_id === me.id && !m.is_read)
+          .map(m => m.id);
+
+        if (unreadIds.length > 0) {
+          await sb.from('direct_messages').update({ is_read: true }).in('id', unreadIds);
+          allMyMessages.forEach(m => { if (unreadIds.includes(m.id)) m.is_read = true; });
+        }
+
+        renderFriendList();
+        renderConversation(peer);
+      }
+
+      function parseGovHeader(body) {
+        const match = (body || '').match(/^\[(GOV_[A-Z_]+)\|([^\]]+)\]\n?([\s\S]*)$/);
+        if (!match) return null;
+        const params = {};
+        match[2].split('|').forEach(pair => {
+          const idx = pair.indexOf(':');
+          if (idx > -1) params[pair.slice(0, idx)] = pair.slice(idx + 1);
+        });
+        return { tag: match[1], params, text: match[3] || '' };
+      }
+
+      function renderGovCardHtml(m, isMine) {
+        const parsed = parseGovHeader(m.body);
+        if (!parsed) return null;
+        const { tag, params, text } = parsed;
+
+        const invStatus = params.INV ? allInvitationsMap.get(String(params.INV)) : null;
+        const projInfo = params.PROJ ? allProjectsMap.get(String(params.PROJ)) : null;
+
+        const hasFollowUpInThread = allMyMessages.some(other =>
+          other.sender_id === me.id &&
+          other.receiver_id === m.sender_id &&
+          new Date(other.created_at).getTime() > new Date(m.created_at).getTime() &&
+          (other.body || '').includes(params.TITLE || '')
+        );
+
+        // 1. KARTU PENCALONAN KETUA (UNTUK CALON KETUA)
+        if (tag === 'GOV_LEADER_NOM') {
+          const isResolved = invStatus && invStatus !== 'pending';
+          return `
+            <div class="gov-card">
+              <span class="gov-card-tag">Pencalonan Ketua • ${params.TYPE || 'Inisiatif'}</span>
+              <h4>${escapeHtml(params.TITLE || 'Untitled')}</h4>
+              <p>${escapeHtml(text)}</p>
+              ${!isMine ? (
+                isResolved
+                  ? `<div class="gov-status-note">✓ Anda sudah merespons pencalonan ini (${invStatus.toUpperCase()}).</div>`
+                  : `<div class="gov-btn-row">
+                      <button type="button" class="gov-btn-agree" data-gov-leader-resp="agree" data-proj="${params.PROJ}" data-inv="${params.INV}" data-creator="${m.sender_id}" data-title="${params.TITLE}" data-type="${params.TYPE}">Agree</button>
+                      <button type="button" class="gov-btn-disagree" data-gov-leader-resp="disagree" data-proj="${params.PROJ}" data-inv="${params.INV}" data-creator="${m.sender_id}" data-title="${params.TITLE}" data-type="${params.TYPE}">Disagree</button>
+                    </div>`
+              ) : `<div class="gov-status-note">Status calon ketua: ${invStatus ? invStatus.toUpperCase() : 'Menunggu persetujuan...'}</div>`}
+            </div>
+          `;
+        }
+
+        // 2. KARTU UNDANGAN PENELITI (UNTUK CALON PENELITI)
+        if (tag === 'GOV_MEMBER_INVITE') {
+          const isResolved = invStatus && invStatus !== 'pending';
+          return `
+            <div class="gov-card">
+              <span class="gov-card-tag">Undangan Peneliti • ${params.TYPE || 'Tim'}</span>
+              <h4>${params.TITLE || 'Untitled'}</h4>
+              <p>${text}</p>
+              ${!isMine ? (
+                isResolved
+                  ? `<div class="gov-status-note">✓ Anda sudah merespons undangan ini (${invStatus.toUpperCase()}).</div>`
+                  : `<div class="gov-btn-row">
+                      <button type="button" class="gov-btn-agree" data-gov-member-resp="agree" data-proj="${params.PROJ}" data-inv="${params.INV}" data-creator="${m.sender_id}" data-title="${params.TITLE}" data-type="${params.TYPE}">Agree</button>
+                      <button type="button" class="gov-btn-disagree" data-gov-member-resp="disagree" data-proj="${params.PROJ}" data-inv="${params.INV}" data-creator="${m.sender_id}" data-title="${params.TITLE}" data-type="${params.TYPE}">Disagree</button>
+                    </div>`
+              ) : `<div class="gov-status-note">Status calon peneliti: ${invStatus ? invStatus.toUpperCase() : 'Menunggu persetujuan...'}</div>`}
+            </div>
+          `;
+        }
+
+        // 3. FEEDBACK FORM KE PENGAJU SAAT KETUA ATAU PENELITI REJECT -> TAWARAN BIKIN FORUM
+        if (tag === 'GOV_DISCUSS_OFFER') {
+          const isDiscarded = projInfo?.approval_stage === 'discarded';
+          const isHandled = isDiscarded || hasFollowUpInThread || localStorage.getItem(`gov_done_${m.id}`) === '1';
+          return `
+            <div class="gov-card" style="border-color: rgba(250, 204, 21, 0.45);">
+              <span class="gov-card-tag" style="color:#fde047;">Penolakan Kandidat (${params.ROLE || 'Kandidat'})</span>
+              <h4>${params.TITLE || 'Diskusi Tim'}</h4>
+              <p>${text}</p>
+              ${!isMine ? (
+                isHandled
+                  ? `<div class="gov-status-note">${isDiscarded ? '✕ Pengajuan telah di-discard.' : '✓ Tindakan diskusi telah diproses.'}</div>`
+                  : `<div class="gov-btn-row">
+                      <button type="button" class="gov-btn-primary" data-msg-id="${m.id}" data-offer-create-forum="1" data-proj="${params.PROJ}" data-target="${m.sender_id}" data-title="${params.TITLE}">Create Forum</button>
+                      <button type="button" class="gov-btn-disagree" data-msg-id="${m.id}" data-gov-discard="${params.PROJ}">Discard</button>
+                    </div>`
+              ) : `<div class="gov-status-note">Penawaran forum diskusi dikirim ke pengaju.</div>`}
+            </div>
+          `;
+        }
+
+        // 4. UNDANGAN FORUM DISKUSI TIM
+        if (tag === 'GOV_FORUM_INVITE') {
+          const roleText = params.ROLE === 'leader' ? 'Calon Ketua' : 'Calon Peneliti';
+          const isHandled = (invStatus && invStatus !== 'pending') || hasFollowUpInThread || localStorage.getItem(`gov_done_${m.id}`) === '1';
+          return `
+            <div class="gov-card" style="border-color: rgba(34, 197, 94, 0.45);">
+              <span class="gov-card-tag" style="color:#86efac;">Undangan Diskusi Tim • ${roleText}</span>
+              <h4>${params.TITLE || 'Inisiatif Baru'}</h4>
+              <p>${text}</p>
+              ${!isMine ? (
+                isHandled
+                  ? `<div class="gov-status-note">✓ Undangan forum telah direspons.</div>`
+                  : `<div class="gov-btn-row">
+                      <button type="button" class="gov-btn-agree" data-msg-id="${m.id}" data-acc-forum-invite="1" data-room="${params.ROOM || ''}" data-inv="${params.INV || ''}" data-role="${params.ROLE || 'member'}" data-creator="${m.sender_id}" data-title="${params.TITLE}">ACC Forum</button>
+                      <button type="button" class="gov-btn-disagree" data-msg-id="${m.id}" data-dec-forum-invite="1" data-inv="${params.INV || ''}" data-creator="${m.sender_id}" data-title="${params.TITLE}">Tolak</button>
+                    </div>`
+              ) : `<div class="gov-status-note">Undangan forum diskusi terkirim.</div>`}
+            </div>
+          `;
+        }
+
+        return null;
+      }
+
+        async function checkAllApprovedAndMarkDiscussed(projId, creatorId, title) {
+          const cleanProjId = normalizeId(projId);
+          if (!cleanProjId) return;
+
+          const { data: allInvs } = await sb
+            .from('project_invitations')
+            .select('status')
+            .eq('project_id', cleanProjId);
+
+          if (allInvs && allInvs.length > 0 && allInvs.every(i => i.status === 'accepted')) {
+            await sb.from('projects').update({ approval_stage: 'discussed', status: 'Pending Council' }).eq('id', cleanProjId);
+            await sb.from('project_commits').update({ status: 'discussed' }).eq('project_id', cleanProjId);
+            await sb.from('direct_messages').insert({
+              sender_id: me.id,
+              receiver_id: creatorId,
+              body: `✅ Seluruh Calon Ketua & Peneliti telah menyetujui "${title}". Status commit di Admin Panel kini menjadi DISCUSSED dan siap di-ACC!`
+            });
+          }
+        }
+
+      function bindGovernanceActions(feedEl) {
+        const myFullName = myProf?.full_name || 'Kandidat';
+        const lockRowButtons = (btn) => {
+          btn.closest('.gov-btn-row')?.querySelectorAll('button').forEach(b => { b.disabled = true; });
+        };
+
+        // A. Respons Calon Ketua (Agree / Disagree)
+        feedEl.querySelectorAll('[data-gov-leader-resp]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            lockRowButtons(btn);
+            const decision = btn.dataset.govLeaderResp;
+            const creatorId = btn.dataset.creator;
+            const title = btn.dataset.title;
+            const projId = normalizeId(btn.dataset.proj);
+            const invId = normalizeId(btn.dataset.inv);
+
+            if (decision === 'disagree') {
+              if (invId) {
+                await sb.from('project_invitations').update({ status: 'rejected', reject_reason: 'Calon ketua menolak' }).eq('id', invId);
+              }
+              await sb.from('direct_messages').insert({
+                sender_id: me.id,
+                receiver_id: creatorId,
+                body: `[GOV_DISCUSS_OFFER|PROJ:${projId || ''}|ROLE:Calon Ketua|TITLE:${title}]\n${myFullName} menolak pencalonan sebagai Ketua pada "${title}". Apakah Anda ingin membuat Forum Diskusi bersama ${myFullName} untuk membahasnya?`
+              });
+            } else {
+              if (invId) {
+                await sb.from('project_invitations').update({ status: 'accepted' }).eq('id', invId);
+              }
+              if (projId) {
+                await sb.from('projects').update({ leader_id: me.id, leader_name: myFullName }).eq('id', projId);
+                await sb.from('project_members').upsert({ project_id: projId, user_id: me.id, member_role: 'leader' }, { onConflict: 'project_id,user_id' });
+              }
+              await sb.from('direct_messages').insert({
+                sender_id: me.id,
+                receiver_id: creatorId,
+                body: `Saya (${myFullName}) menyetujui penunjukan sebagai Ketua untuk "${title}".`
+              });
+              await checkAllApprovedAndMarkDiscussed(projId, creatorId, title);
+            }
+            await refreshAllData();
+          });
+        });
+
+        // B. Respons Calon Peneliti (Agree / Disagree)
+        feedEl.querySelectorAll('[data-gov-member-resp]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            lockRowButtons(btn);
+            const decision = btn.dataset.govMemberResp;
+            const projId = normalizeId(btn.dataset.proj);
+            const invId = normalizeId(btn.dataset.inv);
+            const creatorId = btn.dataset.creator;
+            const title = btn.dataset.title;
+
+            if (decision === 'disagree') {
+              if (invId) {
+                await sb.from('project_invitations').update({ status: 'rejected', reject_reason: 'Calon peneliti menolak' }).eq('id', invId);
+              }
+              await sb.from('direct_messages').insert({
+                sender_id: me.id,
+                receiver_id: creatorId,
+                body: `[GOV_DISCUSS_OFFER|PROJ:${projId || ''}|ROLE:Calon Peneliti|TITLE:${title}]\n${myFullName} menolak undangan peneliti pada "${title}". Apakah Anda ingin membuat Forum Diskusi bersama ${myFullName}?`
+              });
+            } else {
+              if (invId) {
+                await sb.from('project_invitations').update({ status: 'accepted' }).eq('id', invId);
+              }
+              if (projId) {
+                await sb.from('project_members').upsert({ project_id: projId, user_id: me.id, member_role: 'member' }, { onConflict: 'project_id,user_id' });
+              }
+              await sb.from('direct_messages').insert({
+                sender_id: me.id,
+                receiver_id: creatorId,
+                body: `Saya (${myFullName}) menyetujui bergabung sebagai Peneliti di "${title}".`
+              });
+              await checkAllApprovedAndMarkDiscussed(projId, creatorId, title);
+            }
+            await refreshAllData();
+          });
+        });
+
+        // C. Pengaju Klik "Create Forum"
+        feedEl.querySelectorAll('[data-offer-create-forum]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            lockRowButtons(btn);
+            if (btn.dataset.msgId) localStorage.setItem(`gov_done_${btn.dataset.msgId}`, '1');
+            const projId = encodeURIComponent(btn.dataset.proj || '');
+            const targetId = encodeURIComponent(btn.dataset.target || '');
+            const title = encodeURIComponent(btn.dataset.title || 'Diskusi Tim');
+            window.location.href = `public-forum.html?discuss_proj=${projId}&rejecter_id=${targetId}&discuss_title=${title}`;
+          });
+        });
+
+        // D. Kandidat Klik "ACC Forum"
+        feedEl.querySelectorAll('[data-acc-forum-invite]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            lockRowButtons(btn);
+            if (btn.dataset.msgId) localStorage.setItem(`gov_done_${btn.dataset.msgId}`, '1');
+            const roomId = btn.dataset.room;
+            const invId = btn.dataset.inv;
+            const creatorId = btn.dataset.creator;
+            const title = btn.dataset.title;
+            const roleLabel = btn.dataset.role === 'leader' ? 'Calon Ketua' : 'Calon Peneliti';
+
+            btn.textContent = 'Membuka Forum...';
+
+            if (invId) {
+              await sb.from('project_invitations')
+                .update({ status: 'forum_joined' })
+                .eq('id', invId);
+            }
+
+            await sb.from('direct_messages').insert({
+              sender_id: me.id,
+              receiver_id: creatorId,
+              body: `✅ ${myFullName} (${roleLabel}) telah menekan ACC Forum dan bergabung ke diskusi "${title}".`
+            });
+
+            window.location.href = roomId
+              ? `public-forum.html?room_id=${roomId}`
+              : 'public-forum.html';
+          });
+        });
+
+        // E. Kandidat Klik "Tolak" pada Undangan Forum
+        feedEl.querySelectorAll('[data-dec-forum-invite]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            lockRowButtons(btn);
+            if (btn.dataset.msgId) localStorage.setItem(`gov_done_${btn.dataset.msgId}`, '1');
+            const creatorId = btn.dataset.creator;
+            const title = btn.dataset.title;
+
+            await sb.from('direct_messages').insert({
+              sender_id: me.id,
+              receiver_id: creatorId,
+              body: `✕ ${myFullName} menolak undangan forum diskusi untuk "${title}".`
+            });
+            await refreshAllData();
+          });
+        });
+
+        // F. Discard
+        feedEl.querySelectorAll('[data-gov-discard]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            if (!confirm('Batalkan pengajuan ini?')) return;
+            lockRowButtons(btn);
+            if (btn.dataset.msgId) localStorage.setItem(`gov_done_${btn.dataset.msgId}`, '1');
+            const projId = normalizeId(btn.dataset.govDiscard);
+            if (projId) {
+              await sb.from('projects').update({ approval_stage: 'discarded', status: 'Discarded' }).eq('id', projId);
+              await sb.from('project_commits').update({ status: 'rejected' }).eq('project_id', projId);
+            }
+            await refreshAllData();
+          });
+        });
+      }
+
+      function renderConversation(peer) {
+        const feedEl = document.getElementById('messagesFeed');
+        const conv = allMyMessages.filter(m =>
+          (m.sender_id === me.id && m.receiver_id === peer.id) ||
+          (m.sender_id === peer.id && m.receiver_id === me.id)
+        );
+
+        if (!conv.length) {
+          feedEl.innerHTML = '';
+          return;
+        }
+
+        feedEl.innerHTML = conv.map(m => {
+          const isMine = m.sender_id === me.id;
+          const timeStr = new Date(m.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+
+          const govHtml = renderGovCardHtml(m, isMine);
+          if (govHtml) {
+            return `
+              <div class="msg-row ${isMine ? 'is-mine' : 'is-theirs'}">
+                ${govHtml}
+                <span class="msg-time">${timeStr}</span>
+              </div>
+            `;
+          }
+
+          let attachHtml = '';
+          if (m.attachment_url) {
+            if (m.attachment_type === 'image') {
+              attachHtml = `<a href="${m.attachment_url}" target="_blank" rel="noopener"><img src="${m.attachment_url}" alt="${m.attachment_name || 'Image'}" class="msg-attachment-img"></a>`;
+            } else {
+              attachHtml = `<a href="${m.attachment_url}" target="_blank" rel="noopener" class="msg-attachment-pdf">📄 ${m.attachment_name || 'Document.pdf'} ↗</a>`;
+            }
+          }
+
+          const textHtml = m.body ? `<div>${escapeHtml(m.body)}</div>` : '';
+
+          return `
+            <div class="msg-row ${isMine ? 'is-mine' : 'is-theirs'}">
+              <div class="msg-bubble">${attachHtml}${textHtml}</div>
+              <span class="msg-time">${timeStr}</span>
+            </div>
+          `;
+        }).join('');
+
+        bindGovernanceActions(feedEl);
+
+        requestAnimationFrame(() => {
+          feedEl.scrollTop = feedEl.scrollHeight;
+        });
+      }
+
+      const fileInput = document.getElementById('dmFileInput');
+      const attachBtn = document.getElementById('dmAttachBtn');
+      const previewBar = document.getElementById('attachPreviewBar');
+      const previewName = document.getElementById('attachPreviewName');
+      const clearAttachBtn = document.getElementById('clearAttachBtn');
+
+      const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf'];
+
+      attachBtn.addEventListener('click', () => fileInput.click());
+
+      fileInput.addEventListener('change', () => {
+        const file = fileInput.files[0];
+        if (!file) return;
+
+        if (!ALLOWED_MIME.includes(file.type)) {
+          alert('Format tidak didukung! Hanya file Gambar (JPG, PNG, WEBP, GIF) dan PDF yang diperbolehkan.');
+          fileInput.value = '';
+          previewBar.style.display = 'none';
+          return;
+        }
+
+        if (file.size > 10 * 1024 * 1024) {
+          alert('Ukuran file maksimal 10 MB.');
+          fileInput.value = '';
+          previewBar.style.display = 'none';
+          return;
+        }
+
+        previewName.textContent = `📎 ${file.name}`;
+        previewBar.style.display = 'flex';
+      });
+
+      clearAttachBtn.addEventListener('click', () => {
+        fileInput.value = '';
+        previewBar.style.display = 'none';
+      });
+
+      document.getElementById('dmSendForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!selectedPeer) return;
+
+        const input = document.getElementById('dmMessageInput');
+        const btn = document.getElementById('dmSendBtn');
+        const body = input.value.trim();
+        const file = fileInput.files[0];
+
+        if (!body && !file) return;
+
+        btn.disabled = true;
+        btn.textContent = file ? 'Uploading...' : 'Send';
+
+        let attachment_url = null;
+        let attachment_name = null;
+        let attachment_type = null;
+
+        try {
+          if (file) {
+            const cleanName = file.name.replace(/\s+/g, '_');
+            const path = `dm/${me.id}/${Date.now()}_${cleanName}`;
+            const { error: upErr } = await sb.storage.from('stoic-papers').upload(path, file);
+
+            if (upErr) {
+              throw new Error('Gagal mengunggah file: ' + upErr.message);
+            }
+
+            const { data: urlData } = sb.storage.from('stoic-papers').getPublicUrl(path);
+            attachment_url = urlData.publicUrl;
+            attachment_name = file.name;
+            attachment_type = file.type === 'application/pdf' ? 'pdf' : 'image';
+          }
+
+          const { data: inserted, error } = await sb
+            .from('direct_messages')
+            .insert({
+              sender_id: me.id,
+              receiver_id: selectedPeer.id,
+              body: body || '',
+              attachment_url,
+              attachment_name,
+              attachment_type
+            })
+            .select()
+            .single();
+
+          if (error) {
+            throw new Error('Gagal mengirim pesan: ' + error.message);
+          }
+
+          if (inserted && !allMyMessages.some(m => m.id === inserted.id)) {
+            allMyMessages.push(inserted);
+          }
+          renderConversation(selectedPeer);
+          renderFriendList();
+        } catch (err) {
+          alert(err.message);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Send';
+          input.value = '';
+          fileInput.value = '';
+          previewBar.style.display = 'none';
+          input.focus();
+        }
+      });
+
+      async function syncIncomingMessages() {
+        const { data: latestMsgs, error } = await sb
+          .from('direct_messages')
+          .select('*')
+          .or(`sender_id.eq.${me.id},receiver_id.eq.${me.id}`)
+          .order('created_at', { ascending: true });
+
+        if (error || !latestMsgs) return;
+
+        const hasChanges =
+          latestMsgs.length !== allMyMessages.length ||
+          (latestMsgs.length > 0 && latestMsgs[latestMsgs.length - 1].id !== allMyMessages[allMyMessages.length - 1]?.id);
+
+        if (hasChanges) {
+          allMyMessages = latestMsgs;
+          if (selectedPeer) {
+            const unreadIds = allMyMessages
+              .filter(m => m.sender_id === selectedPeer.id && m.receiver_id === me.id && !m.is_read)
+              .map(m => m.id);
+
+            if (unreadIds.length > 0) {
+              await sb.from('direct_messages').update({ is_read: true }).in('id', unreadIds);
+              allMyMessages.forEach(m => { if (unreadIds.includes(m.id)) m.is_read = true; });
+            }
+            renderConversation(selectedPeer);
+          }
+          renderFriendList();
+        }
+      }
+
+      // Minta izin notifikasi browser saat pertama kali interaksi
+      if ('Notification' in window && Notification.permission === 'default') {
+        document.addEventListener('click', () => Notification.requestPermission(), { once: true });
+      }
+
+      function updateUnreadTitleBadge() {
+        const unreadDms = allMyMessages.filter(m => m.receiver_id === me.id && !m.is_read).length;
+        const pendingConns = allConnections.filter(c => c.addressee_id === me.id && c.status === 'pending').length;
+        const totalNotif = unreadDms + pendingConns;
+        document.title = totalNotif > 0 ? `(${totalNotif}) STOIC | Private Contact` : 'STOIC | Private Contact (Direct Message)';
+      }
+
+      function triggerDesktopNotif(senderId, textBody) {
+        const sender = allUsers.find(u => u.id === senderId);
+        const senderName = sender?.full_name || 'STOIC Member';
+        const cleanBody = (textBody || 'Mengirim lampiran baru').replace(/^\[[^\]]+\]\n?/, '');
+
+        if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+          new Notification(`Pesan Baru dari ${senderName}`, {
+            body: cleanBody.slice(0, 100),
+            icon: 'assets/media/stoic_main_logo.png'
+          });
+        }
+      }
+
+      sb.channel('stoic-dm-realtime')
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'direct_messages' }, async (payload) => {
+          await syncIncomingMessages();
+          updateUnreadTitleBadge();
+          if (payload.new && payload.new.receiver_id === me.id) {
+            triggerDesktopNotif(payload.new.sender_id, payload.new.body);
+          }
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'user_connections' }, async () => {
+          await refreshAllData();
+          updateUnreadTitleBadge();
+        })
+        .subscribe();
+
+      setInterval(async () => {
+        await syncIncomingMessages();
+        updateUnreadTitleBadge();
+      }, 2500);
+
+      await refreshAllData();
+      updateUnreadTitleBadge();
+    });
+
+    function normalizeId(val) {
+      if (!val || val === 'undefined' || val === 'null' || String(val).trim() === '') {
+        return null;
+      }
+      return String(val).trim();
+    }
+  </script>
+</body>
+</html>

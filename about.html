@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>STOIC | About &amp; Governance</title>
+  
+  <link rel="icon" type="image/png" href="assets/media/stoic_ico.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="subpage.css">
+</head>
+<body>
+
+  <!-- Background Grid & Spotlight agar konsisten dengan Home -->
+  <div class="spotlight" id="spotlight"></div>
+  <div class="bg-grid"></div>
+
+  <!-- Canvas Pembentuk Judul & Penarik 5 Baris Teks -->
+  <canvas id="formationCanvas"></canvas>
+
+  <!-- Navbar Minimalis untuk Kembali -->
+  <nav class="sub-navbar">
+    <a href="home.html#directory" class="back-btn">← Back to Architecture</a>
+    <span class="division-code">01 / CORPORATE PROFILE</span>
+  </nav>
+
+  <!-- Konten Utama -->
+  <main class="subpage-container">
+    
+    <!-- AREA JUDUL (20% Partikel membentuk bintik-bintik menjadi judul) -->
+    <div class="title-formation-area">
+      <div class="sub-tag">
+        <span class="line"></span>
+        CORPORATE PROFILE
+      </div>
+      <!-- Teks asli disembunyikan awalnya, dibentuk oleh partikel canvas lalu di-reveal -->
+      <h1 class="page-main-title" id="targetPageTitle">About &amp; Governance</h1>
+    </div>
+
+    <!-- AREA 5 BARIS PENJELASAN (80% Partikel dibagi 5 rata, mengalir kiri -> kanan) -->
+    <div class="five-lines-wrapper" id="fiveLinesWrapper">
+      <div class="text-line-row" data-line="0">
+        <span class="line-reveal-text">STOIC operates as an independent academic and scientific consortium uniting young researchers,</span>
+      </div>
+      <div class="text-line-row" data-line="1">
+        <span class="line-reveal-text">establishing rigorous inquiry standards across affiliated research schools and institutional labs.</span>
+      </div>
+      <div class="text-line-row" data-line="2">
+        <span class="line-reveal-text">Governed by a multidisciplinary board of mentors, fellows, and student executive directors,</span>
+      </div>
+      <div class="text-line-row" data-line="3">
+        <span class="line-reveal-text">we structure long-term invention roadmaps, ethical oversight, and strategic partnerships</span>
+      </div>
+      <div class="text-line-row" data-line="4">
+        <span class="line-reveal-text">to transform early-stage student hypotheses into peer-reviewed real-world breakthroughs.</span>
+      </div>
+    </div>
+
+  </main>
+
+  <script src="subpage.js"></script>
+</body>
+</html>

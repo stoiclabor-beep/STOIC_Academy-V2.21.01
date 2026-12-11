@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>STOIC | Council Command Center</title>
+  
+  <link rel="icon" type="image/png" href="assets/media/stoic_ico.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+  <link rel="stylesheet" href="admin.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
+
+  <div class="auth-guard-screen" id="authGuardScreen">
+    <div class="guard-box">
+      <div class="guard-spinner"></div>
+      <p>Verifying Council Clearance...</p>
+    </div>
+  </div>
+
+  <div class="bg-grid"></div>
+
+  <div class="admin-shell" id="adminShell" style="display: none;">
+    
+    <aside class="admin-sidebar">
+      <div class="sidebar-brand">
+        <img src="assets/media/stoic_main_logo.png" alt="STOIC Logo" class="sidebar-logo">
+        <div>
+          <span class="brand-tag">COUNCIL OS</span>
+          <h2>Command Center</h2>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-tab is-active" data-target="tab-overview">
+          <span>01</span> Telemetry &amp; Analytics
+        </button>
+        <button class="nav-tab" data-target="tab-members">
+          <span>02</span> Members &amp; Meritocracy
+        </button>
+        <button class="nav-tab" data-target="tab-publications">
+          <span>03</span> Articles &amp; Papers
+        </button>
+        <button class="nav-tab" data-target="tab-maintenance">
+          <span>04</span> Projects &amp; Maintenance
+        </button>
+        <button class="nav-tab" data-target="tab-financial-maint">
+          <span>05</span> Financial &amp; Affiliation Bind
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="admin-identity">
+          <span class="status-dot"></span>
+          <div>
+            <strong id="adminNameDisplay">Council Admin</strong>
+            <small id="adminEmailDisplay">admin@stoic.org</small>
+          </div>
+        </div>
+        <a href="home.html" class="back-home-btn">← Return to Portal</a>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      
+      <header class="admin-topbar">
+        <div>
+          <span class="topbar-eyebrow">STOIC GOVERNANCE SYSTEM</span>
+          <h1 id="pageHeaderTitle">Telemetry &amp; Analytics</h1>
+        </div>
+        <div class="topbar-toast" id="adminToast"></div>
+      </header>
+
+      <!-- TAB 1: ANALYTICS -->
+      <section class="admin-panel-section is-active" id="tab-overview">
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <span class="metric-label">TOTAL SITE VISITS</span>
+            <div class="metric-value" id="statVisits">0</div>
+            <span class="metric-sub">Recorded portal impressions</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">ARTICLE &amp; PAPER READS</span>
+            <div class="metric-value" id="statReads">0</div>
+            <span class="metric-sub">Cumulative publication views</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">DOWNLOADED JOURNALS</span>
+            <div class="metric-value" id="statDownloads">0</div>
+            <span class="metric-sub">PDF research papers retrieved</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">FORUM ACTIVITY</span>
+            <div class="metric-value" id="statForum">0</div>
+            <span class="metric-sub">Threads &amp; peer discussions</span>
+          </div>
+        </div>
+
+        <div class="overview-split">
+          <div class="glass-card">
+            <div class="card-header-row">
+              <h3>Top Meritocracy Leaderboard</h3>
+            </div>
+            <div class="managed-list" id="leaderboardList">
+              <p class="empty-note">Loading leaderboard...</p>
+            </div>
+          </div>
+
+          <div class="glass-card">
+            <div class="card-header-row">
+              <h3>Recent Publications</h3>
+            </div>
+            <div class="managed-list" id="overviewPubList">
+              <p class="empty-note">No publications uploaded yet.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: MEMBERS & MERITOCRACY -->
+      <section class="admin-panel-section" id="tab-members">
+        <div class="glass-card">
+          <div class="card-header-row">
+            <div>
+              <h3>Consortium Member Registry &amp; Merit Points</h3>
+              <p class="card-sub">Adjust merit points, assign meritocracy tiers, and manage council clearance.</p>
+            </div>
+            <input type="text" id="memberSearchInput" class="search-input" placeholder="Search name, school, or rank...">
+          </div>
+
+          <div class="table-responsive">
+            <table class="stoic-table">
+              <thead>
+                <tr>
+                  <th>Member &amp; Institution</th>
+                  <th>Track</th>
+                  <th>Merit Points</th>
+                  <th>Meritocracy Rank</th>
+                  <th>Role</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="membersTableBody">
+                <tr><td colspan="7" class="empty-note">Loading member records...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: PUBLICATIONS -->
+      <section class="admin-panel-section" id="tab-publications">
+        <div class="two-col-layout">
+          <div class="glass-card">
+            <div class="card-header-row">
+              <h3>Publish Article or Research Paper</h3>
+            </div>
+            <form id="publishForm" class="admin-form">
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="pubType">Publication Type</label>
+                  <select id="pubType">
+                    <option value="paper">Research Paper → Paper Repository</option>
+                    <option value="article">Article → Published Articles (.docx + .md)</option>
+                    <option value="prompt">Prompt → Prompt Repository</option>
+                    <option value="source">Sources → Sources Database</option>
+                  </select>
+                </div>
+                <!-- HANYA MUNCUL UNTUK RESEARCH PAPER -->
+                <div class="form-group" id="categoryGroup">
+                  <label for="pubCategory">Domain Category</label>
+                  <select id="pubCategory">
+                    <option value="waste-treatment">Waste Treatment</option>
+                    <option value="special-needs">Research on Children with Special Needs</option>
+                    <option value="functional-food">Functional Food</option>
+                    <option value="entrepreneurship">Entrepreneurship</option>
+                    <option value="energy">Energy</option>
+                    <option value="iot">IoT</option>
+                    <option value="physics-engineering">Physics and Engineering</option>
+                    <option value="applied-social">Applied Social Science</option>
+                    <option value="applied-environmental">Applied Environmental Science</option>
+                    <option value="applied-life">Applied Life Science</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="pubTitle">Title / Nama Prompt / Nama Dataset</label>
+                  <input type="text" id="pubTitle" placeholder="e.g. Quantum Algorithms in Secondary Education" required>
+                </div>
+                <div class="form-group">
+                  <label for="pubAuthor">Author(s) / Curator</label>
+                  <input type="text" id="pubAuthor" placeholder="e.g. Rafi Pratama, et al." required>
+                </div>
+              </div>
+
+              <!-- HANYA MUNCUL UNTUK RESEARCH PAPER -->
+              <div class="form-group" id="summaryGroup">
+                <label for="pubSummary">Abstract / Deskripsi Singkat</label>
+                <textarea id="pubSummary" rows="3" placeholder="Ringkasan temuan paper..." required></textarea>
+              </div>
+
+              <!-- MUNCUL KHUSUS PROMPT: DROPDOWN MODEL AI + UPLOAD FILE LAMPIRAN (AUTO CONVERT JSON) -->
+              <div id="promptBodyGroup" style="display: none;">
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="pubPromptAiModel">Target / Tested AI Model *</label>
+                    <select id="pubPromptAiModel">
+                      <option value="Gemini">Gemini</option>
+                      <option value="ChatGPT">ChatGPT</option>
+                      <option value="Claude">Claude</option>
+                      <option value="Grok">Grok</option>
+                      <option value="DeepSeek">DeepSeek</option>
+                      <option value="Kimi AI">Kimi AI</option>
+                      <option value="Zhippu AI">Zhippu AI</option>
+                      <option value="Other">Other (Neural / Multi-Agent)</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="pubPromptFile">Attach Prompt File (.txt, .md, .json, .docx, .xml) *</label>
+                    <input type="file" id="pubPromptFile" accept=".txt,.md,.json,.docx,.xml,.csv,text/plain,text/markdown,application/json,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="file-input">
+                  </div>
+                </div>
+              </div>
+
+              <!-- MUNCUL KHUSUS ARTICLE: UPLOAD DOCX + DOI & BIBLIOGRAPHY (.MD) + COVER IMAGE -->
+              <div id="articleFilesGroup" style="display: none;">
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="pubDocxFile">Upload Article Manuscript (.docx) *</label>
+                    <input type="file" id="pubDocxFile" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="file-input">
+                  </div>
+                  <div class="form-group">
+                    <label for="pubBibMdFile">Upload DOI &amp; Bibliography (.md) *</label>
+                    <input type="file" id="pubBibMdFile" accept=".md,text/markdown,text/plain" class="file-input">
+                  </div>
+                </div>
+                <div class="form-group" style="margin-top: 10px;">
+                  <label for="pubArticleCoverFile">Upload Article Cover Image (.png, .jpg, .jpeg) *</label>
+                  <input type="file" id="pubArticleCoverFile" accept=".png,.jpg,.jpeg,image/png,image/jpeg" class="file-input">
+                </div>
+              </div>
+
+              <!-- MUNCUL KHUSUS SOURCES: UPLOAD FILE NON-GAMBAR (AUTO JSON) + README.MD OPSIONAL -->
+              <div id="sourceFilesGroup" style="display: none;">
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="pubSourceDataFile">Attach Source File (Non-Image, Auto Convert JSON) *</label>
+                    <input type="file" id="pubSourceDataFile" class="file-input">
+                  </div>
+                  <div class="form-group">
+                    <label for="pubSourceReadmeFile">Upload README.md (Instruksi Pembaca — Opsional)</label>
+                    <input type="file" id="pubSourceReadmeFile" accept=".md,text/markdown,text/plain" class="file-input">
+                  </div>
+                </div>
+              </div>
+
+              <!-- HANYA MUNCUL UNTUK PAPER: REFERENCES / DOI + PDF -->
+              <div class="form-group" id="sourceGroup">
+                <label for="pubSources" id="pubSourcesLabel">References / DOI (Opsional)</label>
+                <textarea id="pubSources" rows="2" placeholder="Link referensi atau DOI..."></textarea>
+              </div>
+
+              <div class="form-group" id="paperFileGroup">
+                <label for="pubFile" id="pubFileLabel">Attach PDF Document *</label>
+                <input type="file" id="pubFile" accept=".pdf,application/pdf" class="file-input" required>
+              </div>
+
+              <button type="submit" class="primary-btn" id="publishSubmitBtn">Publish to Consortium</button>
+            </form>
+          </div>
+
+          <div class="glass-card">
+            <div class="card-header-row">
+              <h3>Published Repository</h3>
+              <span class="badge-pill" id="pubTotalBadge">0 ITEMS</span>
+            </div>
+            <div class="managed-list" id="publicationsManagedList">
+              <p class="empty-note">No articles or papers published yet.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: PROJECTS, CHANGE COMMITS & WHITELIST -->
+      <section class="admin-panel-section" id="tab-maintenance">
+        <div class="two-col-layout">
+          
+          <!-- KOLOM KIRI: FORM LENGKAP SESUAI PROJECT PREVIEW + SEARCH & EDIT -->
+          <div class="glass-card">
+            <div class="card-header-row">
+              <h3 id="projectFormHeader">Add / Update Current Project</h3>
+              <button type="button" id="cancelEditProjBtn" class="danger-mini-btn" style="display: none;">Cancel Edit (New Mode)</button>
+            </div>
+
+            <!-- Search Proyek Existing untuk Diotak-atik -->
+            <div class="form-group">
+              <label for="projectEntryType">Tipe Entri (Entry Type)</label>
+              <select id="projectEntryType" required>
+                <option value="project">Project</option>
+                <option value="contingent">Contingent</option>
+                <option value="community">Program Masyarakat</option>
+              </select>
+            </div>
+
+            <form id="projectForm" class="admin-form">
+              <input type="hidden" id="editProjectId" value="">
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="projTitle" id="projTitleLabel">Project Title</label>
+                  <input type="text" id="projTitle" placeholder="e.g. SAPA KAMI : Sahabat Pemula Kecerdasan Artifisial" required>
+                </div>
+                <div class="form-group">
+                  <label for="projStatus">Status</label>
+                  <select id="projStatus">
+                    <option value="In Progress">In Progress</option>
+                    <option value="Recruiting">Recruiting Delegates</option>
+                    <option value="Under Review">Under Review</option>
+                    <option value="Completed">Completed</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="projResearchers">Partisipan (Participants)</label>
+                <input type="text" id="projResearchers" placeholder="e.g. Arif Pratama, Michael Santoso" required>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="projProgramPdf">Upload File PDF Program</label>
+                  <input type="file" id="projProgramPdf" accept=".pdf,application/pdf" class="file-input">
+                </div>
+                <div class="form-group">
+                  <label for="projBudgetPdf">Upload File PDF Anggaran (Opsional)</label>
+                  <input type="file" id="projBudgetPdf" accept=".pdf,application/pdf" class="file-input">
+                </div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="projEstCompletion">Estimasi Penyelesaian</label>
+                  <input type="text" id="projEstCompletion" placeholder="e.g. 22 Agustus 2026" required>
+                </div>
+                <div class="form-group">
+                  <label for="projFunding">Kebutuhan Biaya Sekarang</label>
+                  <input type="text" id="projFunding" placeholder="e.g. Rp 15.000.000 / $4,900 USD" required>
+                </div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="projMapsUrl">Link Google Maps (Current Location)</label>
+                  <div style="display: flex; gap: 8px; align-items: center;">
+                    <input type="text" id="projMapsUrl" placeholder="https://maps.google.com/... atau pilih di peta" style="flex: 1;">
+                    <button type="button" id="openMapPickerBtn" class="secondary-btn" style="white-space: nowrap; padding: 10px 14px;">📍 Pilih di Maps</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="projAffiliations">Afiliasi (Mitra / Sponsor Terdaftar)</label>
+                <select id="projAffiliations" required>
+                  <option value="">-- Memuat perusahaan terafiliasi... --</option>
+                </select>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="projFigCaption">Caption Gambar Preview</label>
+                  <input type="text" id="projFigCaption" placeholder="e.g. FIG 01 — Dokumentasi Pelaksanaan">
+                </div>
+                <div class="form-group">
+                  <label for="projPreviewImg">Upload Gambar Preview (Opsional)</label>
+                  <input type="file" id="projPreviewImg" accept="image/*" class="file-input">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="projProgress">Completion Progress: <strong id="projProgressVal">50%</strong></label>
+                <input type="range" id="projProgress" min="0" max="100" value="50">
+              </div>
+
+              <button type="submit" class="primary-btn" id="projSubmitBtn">Publish New Entry</button>
+            </form>
+            <hr class="divider-line">
+
+            <div class="card-header-row">
+              <h3>Active Projects Directory (Click Edit to Modify)</h3>
+            </div>
+            <div class="managed-list" id="projectsManagedList">
+              <p class="empty-note">No active projects logged.</p>
+            </div>
+          </div>
+
+          <!-- KOLOM KANAN: CHANGE COMMIT MAIL INBOX + WHITELIST ADMIN -->
+          <div class="glass-card">
+            <div class="card-header-row">
+              <h3>Change Commit Mail (Researcher Updates)</h3>
+              <span class="badge-pill" id="commitCountBadge">0 PENDING</span>
+            </div>
+            <p class="card-sub" style="margin-bottom: 14px;">Review change requests from researchers. Approving a commit automatically updates the live project fields.</p>
+
+            <div class="managed-list" id="commitsInboxList">
+              <p class="empty-note">No pending change commits from researchers.</p>
+            </div>
+
+            <hr class="divider-line">
+
+            <div class="card-header-row">
+              <h3>Council Email Whitelist &amp; Maintenance</h3>
+            </div>
+
+            <form id="inviteAdminForm" class="admin-form">
+              <div class="form-group">
+                <label for="inviteEmailInput">Authorize New Council Email (Whitelist)</label>
+                <input type="email" id="inviteEmailInput" placeholder="calon.admin@school.edu" required>
+              </div>
+              <button type="submit" class="secondary-btn">Whitelist Email &amp; Generate Access Code</button>
+            </form>
+
+            <div class="managed-list" id="invitesManagedList" style="margin-top: 14px;">
+              <p class="empty-note">No pending council invitations.</p>
+            </div>
+
+            <hr class="divider-line">
+
+            <form id="telemetryOverrideForm" class="admin-form">
+            <div class="form-group">
+              <label for="manualForumCount">Sync Forum Activity Counter (Pre-Launch)</label>
+              <input type="number" id="manualForumCount" min="0" value="0">
+            </div>
+            <button type="submit" class="secondary-btn">Update Telemetry Counter</button>
+          </form>
+        </div>
+      </div>
+        <!-- PANEL PENERBITAN KODE VERIFIKASI & DISTRIBUSI MERIT (COUNCIL / ADMIN) -->
+        <section class="admin-card" style="margin-top: 24px; background: #0d0f14; border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 24px;">
+          <h2 style="font-size: 18px; font-weight: 500; margin-bottom: 6px;">Credential Key Issuer &amp; Merit Registry</h2>
+          <p style="font-size: 12.5px; color: #94a3b8; margin-bottom: 18px;">Terbitkan Masterkey, Mandate Key, Member Code, Mentor Code, atau Access Code, serta kelola saldo Merit kontribusi anggota.</p>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px;">
+            <!-- Form Terbitkan Kode Baru -->
+            <form id="issueCodeForm" style="background: rgba(255,255,255,0.03); padding: 18px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.08);">
+              <h3 style="font-size: 14px; margin-bottom: 12px;">1. Generate Verification Key</h3>
+              <div style="margin-bottom: 10px;">
+                <label style="display:block; font-size:11.5px; color:#94a3b8; margin-bottom:4px;">Target Classification</label>
+                <select id="issueClassSelect" style="width:100%; padding:9px; background:#07080b; color:#fff; border:1px solid rgba(255,255,255,0.14); border-radius:8px;">
+                  <option value="member">Member (Member Code)</option>
+                  <option value="administrator">Administrator (Mandate Key)</option>
+                  <option value="teacher">Teacher (Mentor Code)</option>
+                  <option value="affiliation">Affiliation (Access Code)</option>
+                  <option value="council">Council (Masterkey)</option>
+                </select>
+              </div>
+              <div style="margin-bottom: 10px;">
+                <label style="display:block; font-size:11.5px; color:#94a3b8; margin-bottom:4px;">Lock to Email (Opsional — kosongkan jika bebas dipakai 1x)</label>
+                <input type="email" id="issueTargetEmail" placeholder="calon@school.edu" style="width:100%; padding:9px; background:#07080b; color:#fff; border:1px solid rgba(255,255,255,0.14); border-radius:8px;">
+              </div>
+              <div style="margin-bottom: 12px;">
+                <label style="display:block; font-size:11.5px; color:#94a3b8; margin-bottom:4px;">Custom Code (Otomatis dibuat jika dikosongkan)</label>
+                <input type="text" id="issueCustomCode" placeholder="e.g. STOIC-MEM-2026X" style="width:100%; padding:9px; background:#07080b; color:#fff; border:1px solid rgba(255,255,255,0.14); border-radius:8px;">
+              </div>
+              <button type="submit" style="width:100%; padding:10px; background:#fff; color:#050505; border:none; border-radius:8px; font-weight:600; cursor:pointer;">Terbitkan Kode Verifikasi</button>
+              <div id="issuedCodeOutput" style="margin-top: 10px; font-size: 12.5px; color: #86efac;"></div>
+            </form>
+
+            <!-- Form Tambah Merit Kontribusi -->
+            <form id="awardMeritForm" style="background: rgba(255,255,255,0.03); padding: 18px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.08);">
+              <h3 style="font-size: 14px; margin-bottom: 12px;">2. Award / Adjust Community Merit</h3>
+              <div style="margin-bottom: 10px;">
+                <label style="display:block; font-size:11.5px; color:#94a3b8; margin-bottom:4px;">Pilih Akun Penerima</label>
+                <select id="meritMemberSelect" required style="width:100%; padding:9px; background:#07080b; color:#fff; border:1px solid rgba(255,255,255,0.14); border-radius:8px;"></select>
+              </div>
+              <div style="margin-bottom: 10px;">
+                <label style="display:block; font-size:11.5px; color:#94a3b8; margin-bottom:4px;">Jumlah Poin (+/-)</label>
+                <input type="number" id="meritDeltaInput" value="25" required style="width:100%; padding:9px; background:#07080b; color:#fff; border:1px solid rgba(255,255,255,0.14); border-radius:8px;">
+              </div>
+              <div style="margin-bottom: 12px;">
+                <label style="display:block; font-size:11.5px; color:#94a3b8; margin-bottom:4px;">Keterangan Kontribusi</label>
+                <input type="text" id="meritReasonInput" placeholder="e.g. Menyelesaikan Confinement Sprint / Publikasi Paper" required style="width:100%; padding:9px; background:#07080b; color:#fff; border:1px solid rgba(255,255,255,0.14); border-radius:8px;">
+              </div>
+              <button type="submit" style="width:100%; padding:10px; background:#fcd34d; color:#050505; border:none; border-radius:8px; font-weight:600; cursor:pointer;">Update Merit Points</button>
+            </form>
+          </div>
+
+         <!-- Daftar Kode Aktif & Dokumen PDF Masuk -->
+          <div id="issuedCodesList" style="margin-top: 20px; font-size: 12.5px; color: #cbd5e1;"></div>
+           </section>
+        </section>
+        <section class="admin-panel-section" id="tab-financial-maint">
+
+  <!-- 0. AFFILIATED ENTITIES MANAGEMENT (4 KATEGORI) -->
+  <div class="glass-card" style="margin-bottom: 24px;">
+    <div class="card-header-row">
+      <div>
+        <h3>Affiliated &amp; Partner Registry</h3>
+        <p class="card-sub">Kelola entitas terafiliasi dalam 4 kategori: Sponsorship, Supportship, Fellowship, dan Beneficiaries.</p>
+      </div>
+    </div>
+
+    <!-- SUB-TAB NAVIGASI 4 KATEGORI -->
+    <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 12px;">
+      <button type="button" class="secondary-btn aff-cat-tab is-active" data-aff-cat="sponsorship" style="background: #fff; color: #050505;">Sponsorship</button>
+      <button type="button" class="secondary-btn aff-cat-tab" data-aff-cat="supportship">Supportship</button>
+      <button type="button" class="secondary-btn aff-cat-tab" data-aff-cat="fellowship">Fellowship</button>
+      <button type="button" class="secondary-btn aff-cat-tab" data-aff-cat="beneficiaries">Beneficiaries</button>
+    </div>
+
+    <!-- 1. SPONSORSHIP -->
+    <div class="aff-cat-panel" id="panel-aff-sponsorship">
+      <form class="admin-form aff-register-form" data-category="sponsorship" style="margin-bottom: 16px;">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Nama Perusahaan</label>
+            <input type="text" name="entity_name" placeholder="e.g. PT Borneo Peat Watch" required>
+          </div>
+          <div class="form-group">
+            <label>Sektor</label>
+            <input type="text" name="sector_field" placeholder="e.g. Environmental Tech / Energy" required>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Contact Person</label>
+            <input type="text" name="contact_person" placeholder="e.g. Bima Saputra" required>
+          </div>
+          <div class="form-group">
+            <label>Email Perusahaan</label>
+            <input type="email" name="contact_email" placeholder="e.g. partnership@borneopeat.co.id" required>
+          </div>
+        </div>
+        <button type="submit" class="primary-btn">Daftarkan Sponsorship</button>
+      </form>
+      <div class="managed-list" id="list-aff-sponsorship">
+        <p class="empty-note">Memuat daftar sponsorship...</p>
+      </div>
+    </div>
+
+    <!-- 2. SUPPORTSHIP -->
+    <div class="aff-cat-panel" id="panel-aff-supportship" style="display: none;">
+      <form class="admin-form aff-register-form" data-category="supportship" style="margin-bottom: 16px;">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Nama Perusahaan</label>
+            <input type="text" name="entity_name" placeholder="e.g. PT Nusantara Logistik" required>
+          </div>
+          <div class="form-group">
+            <label>Sektor</label>
+            <input type="text" name="sector_field" placeholder="e.g. Logistics & Infrastructure" required>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Contact Person</label>
+            <input type="text" name="contact_person" placeholder="e.g. Clara Wijaya" required>
+          </div>
+          <div class="form-group">
+            <label>Email Perusahaan</label>
+            <input type="email" name="contact_email" placeholder="e.g. csr@nusantaralogistik.id" required>
+          </div>
+        </div>
+        <button type="submit" class="primary-btn">Daftarkan Supportship</button>
+      </form>
+      <div class="managed-list" id="list-aff-supportship">
+        <p class="empty-note">Memuat daftar supportship...</p>
+      </div>
+    </div>
+
+    <!-- 3. FELLOWSHIP -->
+    <div class="aff-cat-panel" id="panel-aff-fellowship" style="display: none;">
+      <form class="admin-form aff-register-form" data-category="fellowship" style="margin-bottom: 16px;">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Community Name</label>
+            <input type="text" name="entity_name" placeholder="e.g. Bogor Youth Science Collective" required>
+          </div>
+          <div class="form-group">
+            <label>Bidang</label>
+            <input type="text" name="sector_field" placeholder="e.g. Applied Physics & Robotics" required>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Contact Person</label>
+            <input type="text" name="contact_person" placeholder="e.g. Nadya Putri" required>
+          </div>
+          <div class="form-group">
+            <label>Email Komunitas</label>
+            <input type="email" name="contact_email" placeholder="e.g. hello@bysc.org" required>
+          </div>
+        </div>
+        <button type="submit" class="primary-btn">Daftarkan Fellowship</button>
+      </form>
+      <div class="managed-list" id="list-aff-fellowship">
+        <p class="empty-note">Memuat daftar fellowship...</p>
+      </div>
+    </div>
+
+    <!-- 4. BENEFICIARIES -->
+    <div class="aff-cat-panel" id="panel-aff-beneficiaries" style="display: none;">
+      <form class="admin-form aff-register-form" data-category="beneficiaries" style="margin-bottom: 16px;">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Type</label>
+            <select name="sub_type" required>
+              <option value="School">School</option>
+              <option value="Civil">Civil</option>
+              <option value="Community">Community</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Nama School / Civil / Community</label>
+            <input type="text" name="entity_name" placeholder="e.g. SMAN 1 Caringin / Desa Cikereteg" required>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Contact Person (Nama)</label>
+            <input type="text" name="contact_person" placeholder="e.g. Drs. Hendra Kusuma" required>
+          </div>
+          <div class="form-group">
+            <label>Email</label>
+            <input type="email" name="contact_email" placeholder="e.g. humas@sman1caringin.sch.id" required>
+          </div>
+        </div>
+        <button type="submit" class="primary-btn">Daftarkan Beneficiaries</button>
+      </form>
+      <div class="managed-list" id="list-aff-beneficiaries">
+        <p class="empty-note">Memuat daftar beneficiaries...</p>
+      </div>
+    </div>
+  </div>
+
+ <!-- 1. AFFILIATION & LEADER BIND CONTROL -->
+  <div class="glass-card" style="margin-bottom: 24px;">
+    <div class="card-header-row">
+      <div>
+        <h3>Affiliation &amp; Leader Bind Control</h3>
+        <p class="card-sub">Pilih kategori, cari nama entitas lewat engine pencocok, pantau Ketua aktif, dan hubungkan dengan Sponsorship, Supportship, atau Fellowship terdaftar.</p>
+      </div>
+    </div>
+
+    <form id="adminBindAffiliationForm" class="admin-form">
+      <div class="form-row-2">
+        <div class="form-group">
+          <label for="bindTargetType">Kategori Entitas</label>
+          <select id="bindTargetType" required>
+            <option value="project">Project</option>
+            <option value="community">Program (Program Masyarakat)</option>
+            <option value="contingent">Contingent</option>
+          </select>
+        </div>
+
+        <div class="form-group" style="position: relative;">
+          <label for="bindKeywordSearch">Search Judul Project / Program / Contingent</label>
+          <input type="text" id="bindKeywordSearch" autocomplete="off" placeholder="Ketik kata kunci judul untuk mencari..." required>
+          <div id="bindEntitySuggestions" style="display:none; position:absolute; top:100%; left:0; right:0; z-index:40; background:#11161f; border:1px solid rgba(255,255,255,0.16); border-radius:8px; max-height:220px; overflow-y:auto; margin-top:4px; box-shadow:0 12px 30px rgba(0,0,0,0.6);"></div>
+        </div>
+      </div>
+
+      <input type="hidden" id="bindRecordId">
+      <input type="hidden" id="bindRecordTitle">
+
+      <div class="form-row-2">
+        <div class="form-group">
+          <label for="bindLeaderDisplay">Ketua (Read-Only — Otoritas Internal Anggota)</label>
+          <input type="text" id="bindLeaderDisplay" readonly placeholder="Pilih entitas untuk melihat ketua..." style="opacity: 0.75; background: rgba(255,255,255,0.02); cursor: not-allowed;">
+          <small style="display:block; margin-top:4px; color:#94a3b8;">Pergantian ketua hanya melalui mekanisme musyawarah anggota internal.</small>
+        </div>
+
+        <div class="form-group" style="position: relative;">
+          <label for="bindAffiliationName">Perusahaan / Komunitas Mitra</label>
+          <input type="text" id="bindAffiliationName" autocomplete="off" placeholder="Ketik nama Sponsorship / Supportship / Fellowship...">
+          <input type="hidden" id="bindAffiliateId">
+          <div id="bindAffiliateSuggestions" style="display:none; position:absolute; top:100%; left:0; right:0; z-index:40; background:#11161f; border:1px solid rgba(255,255,255,0.16); border-radius:8px; max-height:220px; overflow-y:auto; margin-top:4px; box-shadow:0 12px 30px rgba(0,0,0,0.6);"></div>
+          <small id="bindAffiliateStatusHint" style="display:block; margin-top:4px; color:#94a3b8;">Hanya menerima entitas dari kategori Sponsorship, Supportship, dan Fellowship.</small>
+        </div>
+      </div>
+
+      <button type="submit" class="primary-btn">Update Affiliation Bind</button>
+    </form>
+  </div>
+  <!-- 2. MAINTENANCE CASHFLOW (SEARCH TANGGAL/FACTOR/NOTES -> AUTO-FILL SEMUA KOLOM) -->
+  <div class="glass-card" style="margin-bottom: 24px;">
+    <div class="card-header-row">
+      <div>
+        <h3>Maintenance Cashflow Ledger</h3>
+        <p class="card-sub">Cari berdasarkan tanggal, input factor, atau keterangan — semua kolom transaksi otomatis terisi untuk diedit.</p>
+      </div>
+    </div>
+
+    <div class="form-group" style="margin-bottom: 14px;">
+      <label for="maintCfSearch">Cari Kata Kunci Transaksi Cashflow</label>
+      <input type="text" id="maintCfSearch" placeholder="Ketik nama afiliasi (input factor), tanggal (2026-12), atau catatan...">
+    </div>
+
+    <form id="maintCashflowForm" class="admin-form">
+      <input type="hidden" id="maintCfId">
+      <div class="form-row-2">
+        <div class="form-group">
+          <label for="maintCfDate">Tanggal Transaksi</label>
+          <input type="date" id="maintCfDate" required>
+        </div>
+        <div class="form-group">
+          <label for="maintCfFactor">Input Factor (Afiliasi)</label>
+          <input type="text" id="maintCfFactor">
+        </div>
+      </div>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label for="maintCfVault">Brangkas</label>
+          <input type="number" step="0.01" id="maintCfVault" required>
+        </div>
+        <div class="form-group">
+          <label for="maintCfIn">Input (Uang Masuk)</label>
+          <input type="number" step="0.01" id="maintCfIn" required>
+        </div>
+      </div>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label for="maintCfOut">Output (Pengeluaran)</label>
+          <input type="number" step="0.01" id="maintCfOut" required>
+        </div>
+        <div class="form-group">
+          <label for="maintCfBank">Current Bank (Otomatis: Brangkas + Input − Output)</label>
+          <input type="number" step="0.01" id="maintCfBank" readonly style="color:#86efac; font-weight:600;">
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="maintCfNotes">Keterangan / Notes</label>
+        <input type="text" id="maintCfNotes">
+      </div>
+      <div style="display: flex; gap: 10px;">
+        <button type="submit" class="primary-btn" style="flex: 1;">Simpan Perubahan Cashflow</button>
+        <button type="button" id="maintCfDeleteBtn" class="danger-mini-btn" style="padding: 0 18px;">Hapus Baris</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 3. UPLOAD & HAPUS LPJ / BUDGET REPORT (ONLY UPLOAD & DELETE) -->
+  <div class="glass-card">
+    <div class="card-header-row">
+      <div>
+        <h3>Upload &amp; Hapus Budget Report (LPJ)</h3>
+        <p class="card-sub">Unggah dokumen LPJ baru (bind ke perusahaan) atau hapus LPJ yang salah untuk di-upload ulang.</p>
+      </div>
+    </div>
+
+    <form id="adminUploadLpjForm" class="admin-form" style="margin-bottom: 20px;">
+      <div class="form-row-2">
+        <div class="form-group">
+          <label for="adminLpjTitle">Judul Budget Report / LPJ</label>
+          <input type="text" id="adminLpjTitle" placeholder="e.g. LPJ Riset Gambut Palangka Raya Q4" required>
+        </div>
+        <div class="form-group">
+          <label for="adminLpjAff">Perusahaan / Afiliasi Ter-bind</label>
+          <input type="text" id="adminLpjAff" placeholder="e.g. PT Borneo Peat Watch" required>
+        </div>
+      </div>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label for="adminLpjDate">Tanggal Laporan</label>
+          <input type="date" id="adminLpjDate" required>
+        </div>
+        <div class="form-group">
+          <label for="adminLpjPdfFile">File Dokumen LPJ (.pdf)</label>
+          <input type="file" id="adminLpjPdfFile" accept=".pdf,application/pdf" class="file-input" required>
+        </div>
+      </div>
+      <button type="submit" class="primary-btn" id="adminLpjSubmitBtn">Upload Budget Report (LPJ)</button>
+    </form>
+
+    <hr class="divider-line" style="margin: 16px 0;">
+
+    <div class="form-group" style="margin-bottom: 12px;">
+      <label for="maintLpjSearch">Filter Daftar LPJ (Untuk Mengecek / Menghapus)</label>
+      <input type="text" id="maintLpjSearch" placeholder="Ketik kata kunci judul atau perusahaan untuk memfilter daftar...">
+    </div>
+
+    <div class="managed-list" id="adminLpjDeleteList">
+      <p class="empty-note">Memuat daftar LPJ...</p>
+    </div>
+  </div>
+
+</section>
+
+    </main>
+  </div>
+  
+    <div id="mapPickerModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.78); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+    <div style="background:#12141c; color:#fff; width:100%; max-width:600px; border-radius:12px; overflow:hidden; border:1px solid rgba(255,255,255,0.16);">
+      <div style="padding:12px 16px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,0.1);">
+        <strong>Klik pada Peta untuk Menentukan Lokasi</strong>
+        <button type="button" id="closeMapPickerBtn" style="background:none; border:none; color:#fff; font-size:18px; cursor:pointer;">✕</button>
+      </div>
+      
+      <!-- BAR PENCARIAN SEKARANG BERADA DI DALAM MODAL -->
+      <div style="padding:10px 16px; display:flex; gap:8px; background:#161922; border-bottom:1px solid rgba(255,255,255,0.08);">
+        <input 
+          type="text" 
+          id="mapSearchInput" 
+          placeholder="Cari nama sekolah, jalan, atau kota (misal: SMA Harapan Bangsa)..." 
+          style="flex:1; padding:8px 12px; background:#0b0d13; color:#fff; border:1px solid rgba(255,255,255,0.16); border-radius:8px; font-size:13px;"
+        />
+        <button type="button" id="mapSearchBtn" class="secondary-btn" style="padding:8px 14px; white-space:nowrap;">
+          🔍 Cari
+        </button>
+      </div>
+      <div id="mapSearchResults" style="display:none; max-height:140px; overflow-y:auto; background:#0f1118; border-bottom:1px solid rgba(255,255,255,0.1);"></div>
+
+      <div id="leafletMapCanvas" style="width:100%; height:360px;"></div>
+      <div style="padding:12px 16px; display:flex; justify-content:space-between; align-items:center; gap:10px; background:#0b0d13;">
+        <small id="pickedCoordsLabel" style="color:#94a3b8;">Belum ada titik dipilih</small>
+        <button type="button" id="confirmMapLocationBtn" class="primary-btn" style="padding:8px 16px;">Gunakan Lokasi Ini</button>
+      </div>
+    </div>
+  </div>
+  </div>
+
+  <script src="admin.js"></script>
+</body>
+</html>

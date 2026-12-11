@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>STOIC | Member Research Dashboard</title>
+
+  <link rel="icon" type="image/png" href="assets/media/stoic_ico.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="admin.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    .status-pill-pending { background: rgba(234, 179, 8, 0.16); color: #fde047; border: 1px solid rgba(234, 179, 8, 0.35); }
+    .status-pill-approved { background: rgba(34, 197, 94, 0.16); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.35); }
+    .status-pill-rejected { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .commit-type-switcher { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+    .type-pill-btn {
+      padding: 8px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.04); color: #94a3b8; font-size: 0.85rem; cursor: pointer; transition: 0.2s;
+    }
+    .type-pill-btn.is-active { background: #f8fafc; color: #0f172a; border-color: #f8fafc; font-weight: 500; }
+    /* ===== TEAM GOVERNANCE & INVITATIONS PANEL ===== */
+.gov-inbox-banner {
+  background: rgba(16, 22, 34, 0.88);
+  border: 1px solid rgba(147, 197, 253, 0.35);
+  padding: 18px 22px;
+  margin-bottom: 24px;
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+}
+.gov-inbox-banner.has-items { display: flex; }
+.gov-inbox-title {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  color: #93c5fd;
+  text-transform: uppercase;
+}
+.gov-invite-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  flex-wrap: wrap;
+}
+.gov-panel-box {
+  margin-top: 24px;
+  background: rgba(11, 13, 19, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 24px;
+  display: none;
+  flex-direction: column;
+  gap: 20px;
+}
+.gov-panel-box.is-open { display: flex; }
+.gov-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding-bottom: 14px;
+}
+.gov-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+.gov-subcard {
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.gov-subcard h4 {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 1.2px;
+  color: rgba(255, 255, 255, 0.65);
+  text-transform: uppercase;
+}
+.gov-member-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 13px;
+}
+.gov-role-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  padding: 2px 7px;
+  border: 1px solid rgba(147, 197, 253, 0.45);
+  color: #93c5fd;
+  text-transform: uppercase;
+}
+.gov-role-badge.is-leader {
+  border-color: rgba(251, 191, 36, 0.6);
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.08);
+}
+.gov-btn-sm {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  padding: 6px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.05);
+  color: #ffffff;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.gov-btn-sm:hover {
+  background: #ffffff;
+  color: #050505;
+}
+.gov-btn-sm.is-accept {
+  border-color: rgba(52, 211, 153, 0.5);
+  color: #6ee7b7;
+}
+.gov-btn-sm.is-accept:hover {
+  background: #10b981;
+  color: #050505;
+}
+.gov-btn-sm.is-danger {
+  border-color: rgba(248, 113, 113, 0.45);
+  color: #fca5a5;
+}
+.gov-btn-sm.is-danger:hover {
+  background: #ef4444;
+  color: #ffffff;
+}
+@media (max-width: 900px) {
+  .gov-grid-2 { grid-template-columns: 1fr; }
+}
+#fullCommitForm .form-group {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+}
+
+#fullCommitForm textarea,
+#fullCommitForm input[type="text"],
+#fullCommitForm select {
+  width: 100%;
+  box-sizing: border-box;
+}
+/* ===== ID CARD STUDIO CUSTOMIZATION ===== */
+.id-card-preview-shell {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 18px;
+  overflow: hidden;
+  background: #0b0e14;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+}
+.id-card-banner-area {
+  height: 112px;
+  width: 100%;
+  position: relative;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  background-size: cover;
+  background-position: center;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+.id-card-banner-area::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(11, 14, 20, 0.92) 0%, transparent 65%);
+}
+.id-card-body-wrap {
+  padding: 0 20px 20px;
+  margin-top: -36px;
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.avatar-frame-wrap {
+  width: 72px;
+  height: 72px;
+  border-radius: 16px;
+  padding: 3px;
+  background: rgba(255, 255, 255, 0.15);
+  transition: all 0.25s ease;
+  flex-shrink: 0;
+}
+.avatar-frame-wrap img {
+  width: 100%;
+  height: 100%;
+  border-radius: 13px;
+  object-fit: cover;
+  display: block;
+  background: #0f172a;
+}
+/* Preset Border Avatar */
+.avatar-frame-wrap.border-default {
+  background: rgba(255, 255, 255, 0.18);
+}
+.avatar-frame-wrap.border-cyber-cyan {
+  background: linear-gradient(135deg, #06b6d4, #3b82f6);
+  box-shadow: 0 0 18px rgba(6, 182, 212, 0.45);
+}
+.avatar-frame-wrap.border-solar-gold {
+  background: linear-gradient(135deg, #f59e0b, #fde047, #d97706);
+  box-shadow: 0 0 20px rgba(245, 158, 11, 0.45);
+}
+.avatar-frame-wrap.border-emerald-matrix {
+  background: linear-gradient(135deg, #10b981, #34d399);
+  box-shadow: 0 0 18px rgba(16, 185, 129, 0.45);
+}
+.avatar-frame-wrap.border-crimson-council {
+  background: linear-gradient(135deg, #ef4444, #f43f5e, #991b1b);
+  box-shadow: 0 0 20px rgba(239, 68, 68, 0.5);
+}
+
+/* Preset Swatches & Badge Pills */
+.preset-swatch-grid {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.bg-swatch-btn {
+  width: 44px;
+  height: 28px;
+  border-radius: 8px;
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+.bg-swatch-btn.is-active {
+  border-color: #ffffff;
+  transform: scale(1.08);
+}
+.badge-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.achievement-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  background: rgba(147, 197, 253, 0.12);
+  border: 1px solid rgba(147, 197, 253, 0.3);
+  color: #e2e8f0;
+}
+.badge-select-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.badge-select-item.is-locked {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+/* ===== SUB-TABS & CONTRIBUTION CV BUILDER ===== */
+.ach-subtab-bar {
+  display: flex;
+  gap: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+}
+.ach-subtab-btn {
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: 0.2s;
+}
+.ach-subtab-btn.is-active {
+  background: #f8fafc;
+  color: #0f172a;
+  border-color: #f8fafc;
+}
+.contrib-cv-card {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.contrib-type-tag {
+  font-family: monospace;
+  font-size: 10px;
+  letter-spacing: 0.8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(147, 197, 253, 0.15);
+  color: #93c5fd;
+  border: 1px solid rgba(147, 197, 253, 0.3);
+  text-transform: uppercase;
+}
+.skill-chip-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 11px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #e2e8f0;
+}
+.skill-chip-pill button {
+  background: none;
+  border: none;
+  color: #fca5a5;
+  cursor: pointer;
+  font-size: 12px;
+  padding: 0 2px;
+}
+  </style>
+</head>
+<body>
+
+  <div class="auth-guard-screen" id="memberGuardScreen">
+    <div class="guard-box">
+      <div class="guard-spinner"></div>
+      <p>Loading Member Credentials...</p>
+    </div>
+  </div>
+
+  <div class="bg-grid"></div>
+
+  <div class="admin-shell" id="memberShell" style="display: none;">
+    
+    <!-- SIDEBAR MEMBER -->
+    <aside class="admin-sidebar">
+      <div class="sidebar-brand">
+        <img src="assets/media/stoic_main_logo.png" alt="STOIC Logo" class="sidebar-logo">
+        <div>
+          <span class="brand-tag">MEMBER WORKSPACE</span>
+          <h2>Research Hub</h2>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-tab is-active" data-target="tab-my-projects">
+          <span>01</span> My Projects
+        </button>
+        <button class="nav-tab" data-target="tab-my-papers">
+          <span>02</span> My Papers (Journals)
+        </button>
+        <button class="nav-tab" data-target="tab-my-articles">
+          <span>03</span> My Articles &amp; Briefs
+        </button>
+        <button class="nav-tab" data-target="tab-my-commits">
+          <span>04</span> Commits &amp; Upload
+        </button>
+        <button class="nav-tab" data-target="tab-id-card">
+          <span>05</span> ID Card Studio
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="admin-identity">
+          <span class="status-dot"></span>
+          <div>
+            <strong id="memberNameDisplay">Member Name</strong>
+            <small id="memberRankDisplay">Initiate Member</small>
+          </div>
+        </div>
+        <a href="home.html" class="back-home-btn">← Return to Portal</a>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="admin-main">
+      
+      <header class="admin-topbar">
+        <div>
+          <span class="topbar-eyebrow" id="memberInstDisplay">AFFILIATED INSTITUTION</span>
+          <h1 id="memberPageTitle">My Projects</h1>
+        </div>
+        <div class="topbar-toast" id="memberToast"></div>
+      </header>
+
+      <!-- RINGKASAN STAT MEMBER -->
+      <div class="metrics-grid" style="margin-bottom: 24px;">
+        <div class="metric-card">
+          <span class="metric-label">MERIT POINTS</span>
+          <div class="metric-value" id="statMyPoints">0</div>
+          <span class="metric-sub" id="statMyRankSub">Initiate Member</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">ACTIVE PROJECTS</span>
+          <div class="metric-value" id="statMyProjects">0</div>
+          <span class="metric-sub">Assigned research tracks</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">RESEARCH PAPERS</span>
+          <div class="metric-value" id="statMyPapers">0</div>
+          <span class="metric-sub">Published journals</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">ARTICLES &amp; BRIEFS</span>
+          <div class="metric-value" id="statMyArticles">0</div>
+          <span class="metric-sub">Editorials &amp; case studies</span>
+        </div>
+      </div>
+
+      <!-- TAB 01: MY PROJECTS -->
+       <!-- Tempel di dalam <section id="tab-projects"> tepat di bawah judul/header Tab 01 -->
+      <section class="admin-panel-section is-active" id="tab-my-projects">
+        <div class="glass-card">
+          <div id="govInboxBanner" class="gov-inbox-banner">
+            <div class="gov-inbox-title">● Incoming Team Invitations &amp; Leader Nominations</div>
+            <div id="govInboxList" style="display:flex; flex-direction:column; gap:8px;"></div>
+          </div>
+          <div class="card-header-row">
+            <div>
+              <h3>My Assigned &amp; Collaborative Projects</h3>
+              <p class="card-sub">Click "Propose Update" on any project to jump directly to the Commits tab.</p>
+            </div>
+            <button type="button" class="save-row-btn" id="jumpToNewProjectBtn">+ New Project / Program / Contingent</button>
+          </div>
+          <div class="managed-list" id="myProjectsList">
+            <p class="empty-note">Searching projects linked to your name...</p>
+          </div>
+        </div>
+      </section>
+      <!-- Tempel di bagian bawah <section id="tab-projects"> setelah container list proyek -->
+      <div id="govGovernancePanel" class="gov-panel-box">
+        <div class="gov-panel-header">
+          <div>
+            <span style="font-family:'JetBrains Mono',monospace; font-size:10px; color:#93c5fd; letter-spacing:1.2px;">TEAM &amp; LEADER GOVERNANCE</span>
+            <h3 id="govActiveProjectTitle" style="font-size:18px; font-weight:500; margin-top:4px;">Project Name</h3>
+          </div>
+          <button type="button" id="closeGovPanelBtn" class="gov-btn-sm">Close Panel ✕</button>
+        </div>
+
+        <div class="gov-grid-2">
+          <!-- Kiri: Roster Anggota & Serah Terima Ketua -->
+          <div class="gov-subcard">
+            <h4>Official Team Roster (<span id="govMemberCount">0</span>)</h4>
+            <div id="govMembersList" style="display:flex; flex-direction:column; gap:8px;"></div>
+
+            <hr style="border:none; border-top:1px solid rgba(255,255,255,0.08); margin:4px 0;">
+            <h4>Pending Applications (Join Requests)</h4>
+            <div id="govApplicationsList" style="display:flex; flex-direction:column; gap:8px;"></div>
+          </div>
+
+          <!-- Kanan: Undang Member & Musyawarah Pergantian Ketua -->
+          <div class="gov-subcard">
+            <h4>Invite Member / Propose Leader</h4>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <input type="text" id="govInviteSearchInput" placeholder="Nama atau STOIC-ID..." style="flex:1; min-width:150px; background:rgba(0,0,0,0.45); border:1px solid rgba(255,255,255,0.16); color:#fff; padding:8px 10px; font-size:12.5px;">
+              <select id="govInviteRoleSelect" style="background:#0d0f15; border:1px solid rgba(255,255,255,0.16); color:#fff; padding:8px 10px; font-size:12px;">
+                <option value="member">Role: Member</option>
+                <option value="leader">Role: Leader</option>
+              </select>
+              <button type="button" id="govSendInviteBtn" class="gov-btn-sm is-accept">Send Invite</button>
+            </div>
+            <input type="text" id="govInviteMsgInput" placeholder="Pesan singkat undangan (opsional)..." style="background:rgba(0,0,0,0.45); border:1px solid rgba(255,255,255,0.12); color:#fff; padding:7px 10px; font-size:12px;">
+            <div id="govInviteFeedback" style="font-size:11.5px; color:#93c5fd;"></div>
+
+            <hr style="border:none; border-top:1px solid rgba(255,255,255,0.08); margin:4px 0;">
+            <h4>Internal Leader Election (Musyawarah Anggota)</h4>
+            <div id="govElectionsList" style="display:flex; flex-direction:column; gap:8px;"></div>
+
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
+              <select id="govNomineeSelect" style="flex:1; background:#0d0f15; border:1px solid rgba(255,255,255,0.16); color:#fff; padding:7px 10px; font-size:12px;">
+                <option value="">-- Pilih Kandidat Ketua --</option>
+              </select>
+              <button type="button" id="govStartElectionBtn" class="gov-btn-sm">Ajukan Voting</button>
+            </div>
+            <input type="text" id="govElectionReasonInput" placeholder="Alasan usulan pergantian ketua..." style="background:rgba(0,0,0,0.45); border:1px solid rgba(255,255,255,0.12); color:#fff; padding:7px 10px; font-size:12px;">
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 02: MY PAPERS -->
+      <section class="admin-panel-section" id="tab-my-papers">
+        <div class="glass-card">
+          <div class="card-header-row">
+            <h3>My Published Research Papers</h3>
+            <button type="button" class="save-row-btn" id="jumpToNewPaperBtn">+ Upload New Paper Commit</button>
+          </div>
+          <div class="managed-list" id="myPapersList">
+            <p class="empty-note">No research papers found under your author name yet.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 03: MY ARTICLES -->
+      <section class="admin-panel-section" id="tab-my-articles">
+        <div class="glass-card">
+          <div class="card-header-row">
+            <h3>My Editorial Articles, Policy Briefs &amp; Case Studies</h3>
+            <button type="button" class="save-row-btn" id="jumpToNewArticleBtn">+ Upload New Article Commit</button>
+          </div>
+          <div class="managed-list" id="myArticlesList">
+            <p class="empty-note">No articles or briefs found under your author name yet.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 04: COMMITS (UPLOAD NEW / UPDATE EXISTING + REASON) -->
+      <section class="admin-panel-section" id="tab-my-commits">
+        <div class="two-col-layout">
+          
+          <!-- KOLOM KIRI: FORM COMMIT LENGKAP -->
+          <div class="glass-card">
+            <div class="card-header-row">
+              <div>
+                <h3>Create Commit / Upload Submission</h3>
+                <p class="card-sub">Submit a new Paper, Article, or Project update for STOIC Council approval.</p>
+              </div>
+            </div>
+
+            <!-- PILIH TIPE TARGET -->
+            <div class="commit-type-switcher" id="commitTypeSwitcher">
+              <button type="button" class="type-pill-btn is-active" data-ctype="project">Project Commit</button>
+              <button type="button" class="type-pill-btn" data-ctype="program">Programs Commit</button>
+              <button type="button" class="type-pill-btn" data-ctype="contingent">Contingents Commit</button>
+              <button type="button" class="type-pill-btn" data-ctype="paper">Research Paper Commit</button>
+              <button type="button" class="type-pill-btn" data-ctype="article">Article / Brief Commit</button>
+            </div>
+
+            <form id="fullCommitForm" class="admin-form">
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="commitActionMode">Submission Type</label>
+                  <select id="commitActionMode">
+                    <option value="new">New Upload (Baru)</option>
+                    <option value="update">Update Existing (Revisi Data Lama)</option>
+                  </select>
+                </div>
+                <div class="form-group" id="existingTargetGroup" style="display: none;">
+                  <label for="commitTargetRecord">Select Existing Item to Update</label>
+                  <select id="commitTargetRecord"></select>
+                </div>
+              </div>
+
+              <!-- ALASAN PENGAJUAN / REVISI -->
+              <div class="form-group">
+                <label for="commitReason">Reason for Upload / Change (Alasan Pengajuan atau Perubahan)</label>
+                <textarea id="commitReason" rows="2" placeholder="Jelaskan alasan kenapa paper/artikel/project ini di-upload atau perlu diubah..." required></textarea>
+              </div>
+
+              <!-- === BAGIAN 1: PROJECT COMMIT === -->
+              <div id="fieldsForProject">
+                <div class="form-group">
+                  <label for="cProjTitle">Project Title</label>
+                  <input type="text" id="cProjTitle" placeholder="e.g. LoRaWAN Sub-Canopy Peatland Telemetry">
+                </div>
+
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="cProjTag">Category Domain</label>
+                    <select id="cProjTag">
+                      <option value="WASTE MANAGEMENT">Waste Management</option>
+                      <option value="IOT">IoT (Internet of Things)</option>
+                      <option value="AI">AI (Artificial Intelligence)</option>
+                      <option value="BIOTECH">Biotech &amp; Life Sciences</option>
+                      <option value="RENEWABLE ENERGY">Renewable Energy</option>
+                      <option value="ENVIRONMENTAL">Environmental &amp; Ecology</option>
+                      <option value="ROBOTICS">Robotics &amp; Automation</option>
+                      <option value="PUBLIC POLICY">Public Policy &amp; Governance</option>
+                      <option value="SOCIAL INNOVATION">Social Innovation</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="cProjStatus">Status</label>
+                    <select id="cProjStatus">
+                      <option value="In Progress">In Progress</option>
+                      <option value="Recruiting">Recruiting Delegates</option>
+                      <option value="Under Review">Under Review</option>
+                      <option value="Completed">Completed</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="cProjResearchersSearch">Calon Peneliti (Pilih dari Connected People)</label>
+                  <input type="text" id="cProjResearchersSearch" placeholder="Ketik nama / STOIC-ID koneksi untuk ditambahkan..." autocomplete="off">
+                  <div id="cProjResearchersDropdown" style="background:#0f172a; border:1px solid rgba(255,255,255,0.16); border-radius:8px; margin-top:4px; max-height:160px; overflow-y:auto; display:none;"></div>
+                  <div id="cProjResearchersChips" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;"></div>
+                  <input type="hidden" id="cProjResearchers" required>
+                </div>
+
+                <div class="form-group" id="leaderGovernanceFields">
+                  <label for="cProjCandidateLeader">Calon Ketua Tim (Dari Koneksi / Diri Sendiri) *</label>
+                  <select id="cProjCandidateLeader">
+                    <option value="">Memuat daftar koneksi...</option>
+                  </select>
+                  <small style="color:#94a3b8; font-size:11px;">Jika memilih rekan pada Calon Ketua Tim atau Calon Peneliti, form persetujuan otomatis dikirim via Private DM / Undangan.</small>
+                </div>
+
+                <div class="form-group">
+                  <label for="cProjReadme">Readme / Deskripsi Singkat</label>
+                  <textarea id="cProjReadme" rows="3" placeholder="Ringkasan teknis proyek..."></textarea>
+                </div>
+
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="cProjEst">Estimasi Penyelesaian</label>
+                    <input type="date" id="cProjEst" style="color-scheme: dark;">
+                  </div>
+                  <div class="form-group">
+                    <label for="cProjFunding">Kebutuhan Biaya Sekarang</label>
+                    <div style="display:flex; align-items:center; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.12); border-radius:8px; padding:0 12px;">
+                      <span style="color:#94a3b8; font-weight:600; margin-right:6px;">$</span>
+                      <input type="number" id="cProjFunding" min="0" step="1" placeholder="4900" style="border:none; background:transparent; padding:10px 4px; flex:1; color:#fff;">
+                      <span style="color:#94a3b8; font-size:12px; font-weight:600; margin-left:6px;">USD</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="cProjBase">Basis (Lab / Lokasi)</label>
+                    <div style="display:flex; gap:8px; margin-bottom:6px;">
+                      <input type="text" id="cProjBase" placeholder="e.g. Embedded Systems Lab, Palangka Raya" style="flex:1;">
+                      <button type="button" id="openMapPickerBtn" class="save-row-btn" style="white-space:nowrap;">📍 Pilih di Map</button>
+                    </div>
+                    <input type="url" id="cProjMapsUrl" placeholder="URL Google Maps (https://www.google.com/maps?q=...)">
+                  </div>
+                  <div class="form-group">
+                    <label for="cProjAffiliations">Afiliasi (Mitra / Sponsor Terdaftar)</label>
+                    <select id="cProjAffiliations">
+                      <option value="">-- Memuat Mitra Terdaftar... --</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="cProjProgress">Completion Progress: <strong id="cProjProgressVal">50%</strong></label>
+                  <input type="range" id="cProjProgress" min="0" max="100" value="50">
+                </div>
+
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="cProjReadmeFile">Upload File README (.md)</label>
+                    <input type="file" id="cProjReadmeFile" accept=".md,.markdown,text/markdown" class="file-input">
+                  </div>
+                  <div class="form-group">
+                    <label for="cProjBudgetFile">Upload Tabel Anggaran (.pdf)</label>
+                    <input type="file" id="cProjBudgetFile" accept=".pdf,application/pdf" class="file-input">
+                  </div>
+                </div>
+              </div>
+
+              <!-- === BAGIAN 2: PAPER (PDF) & ARTICLE (JSON) === -->
+              <div id="fieldsForPublication" style="display: none;">
+                <div class="form-group">
+                  <label for="cPubTitle">Title (Judul Paper / Artikel)</label>
+                  <input type="text" id="cPubTitle" placeholder="e.g. Quantum Algorithms in Secondary Education">
+                </div>
+
+                <div class="form-row-2">
+                  <div class="form-group" id="cPubCategoryGroup">
+                    <label for="cPubCategory">Article Type</label>
+                    <select id="cPubCategory">
+                      <option value="Editorial Article">Editorial Article</option>
+                      <option value="Policy Brief">Consortium Policy Brief</option>
+                      <option value="Case Study">Field Case Study</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="cPubAuthor">Author(s)</label>
+                    <input type="text" id="cPubAuthor" placeholder="Nama lengkap penulis">
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="cPubSummary">Abstract / Summary</label>
+                  <textarea id="cPubSummary" rows="3" placeholder="Ringkasan singkat yang tampil di kartu katalog..."></textarea>
+                </div>
+
+                <div class="form-group" id="paperPdfUploadGroup">
+                  <label for="cPaperPdfFile">Upload Research Paper (.pdf)</label>
+                  <input type="file" id="cPaperPdfFile" accept=".pdf,application/pdf" class="file-input">
+                </div>
+
+                <div class="form-group" id="articleJsonUploadGroup" style="display: none; border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 16px; background: rgba(15, 23, 42, 0.55);">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+                    <div>
+                      <strong style="font-size:0.92rem; color:#f8fafc;">Visual Article JSON Generator</strong>
+                      <small style="display:block; color:#94a3b8;">Tulis bagian artikel di bawah ini — sistem otomatis menyusunnya menjadi file .json.</small>
+                    </div>
+                    <div style="display:flex; gap:6px;">
+                      <button type="button" id="addJsonSectionBtn" class="save-row-btn">+ Add Section</button>
+                      <button type="button" id="downloadBuiltJsonBtn" class="save-row-btn" style="background:rgba(255,255,255,0.1); color:#f8fafc;">Export .json</button>
+                    </div>
+                  </div>
+
+                  <div class="form-row-2">
+                    <div class="form-group">
+                      <label for="jsonMetaSubtitle">Subtitle Artikel</label>
+                      <input type="text" id="jsonMetaSubtitle" placeholder="Subjudul singkat yang menjelaskan konteks tulisan">
+                    </div>
+                    <div class="form-group">
+                      <label for="jsonMetaTags">Tags (Pisahkan dengan koma)</label>
+                      <input type="text" id="jsonMetaTags" placeholder="e.g. INQUIRY, IOT, POLICY">
+                    </div>
+                  </div>
+
+                  <div id="jsonSectionsBuilderList" style="display:flex; flex-direction:column; gap:12px; margin-bottom:12px;"></div>
+
+                  <hr class="divider-line" style="margin: 12px 0;">
+
+                  <div class="form-group" style="margin-bottom:0;">
+                    <label for="cArticleJsonFile">Atau Upload File .json Manual (Opsional jika sudah mengisi builder di atas)</label>
+                    <input type="file" id="cArticleJsonFile" accept=".json,application/json" class="file-input">
+                  </div>
+                </div>  
+              </div>
+
+              <button type="submit" class="primary-btn" id="submitCommitUploadBtn">Upload &amp; Send Commit to Council</button>
+            </form>
+          </div>
+
+          <!-- KOLOM KANAN: RIWAYAT COMMIT & STATUS REVIEW -->
+          <div class="glass-card">
+            <div class="card-header-row">
+              <h3>My Commit History</h3>
+              <span class="badge-pill" id="myCommitCountBadge">0 COMMITS</span>
+            </div>
+            <div class="managed-list" id="myCommitsHistoryList">
+              <p class="empty-note">You haven't submitted any commits yet.</p>
+            </div>
+          </div>
+
+        </div>
+      </section>
+      <section class="admin-panel-section" id="tab-id-card">
+        <div class="two-col-layout">
+          <!-- KOLOM KIRI: FORM CUSTOMIZATION & CV BUILDER -->
+          <div class="glass-card">
+            <div class="card-header-row" style="margin-bottom:14px;">
+              <h3>Edit STOIC Digital ID &amp; Portfolio</h3>
+              <a id="openPublicProfileBtn" href="profile.html" target="_blank" class="gov-btn-sm">Lihat Profil Publik ↗</a>
+            </div>
+
+            <form id="idCardStudioForm" class="admin-form">
+              <!-- AVATAR & BANNER -->
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="studioAvatarFile">Foto Profil / Avatar</label>
+                  <input type="file" id="studioAvatarFile" accept="image/*" class="file-input">
+                </div>
+                <div class="form-group">
+                  <label for="studioBannerFile">Custom Banner Image (Opsional)</label>
+                  <div style="display:flex; gap:6px; align-items:center;">
+                    <input type="file" id="studioBannerFile" accept="image/*" class="file-input" style="flex:1;">
+                    <button type="button" id="clearBannerImgBtn" class="gov-btn-sm is-danger" title="Hapus Gambar Banner">✕</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label>Banner Background Theme</label>
+                  <div class="preset-swatch-grid" id="bannerBgSwatchList">
+                    <button type="button" class="bg-swatch-btn is-active" data-bg-key="obsidian" style="background:linear-gradient(135deg,#0f172a,#1e293b);" title="Obsidian Slate"></button>
+                    <button type="button" class="bg-swatch-btn" data-bg-key="nebula" style="background:linear-gradient(135deg,#1e1b4b,#312e81,#0f172a);" title="Deep Nebula"></button>
+                    <button type="button" class="bg-swatch-btn" data-bg-key="emerald" style="background:linear-gradient(135deg,#064e3b,#065f46,#090d16);" title="Emerald Grid"></button>
+                    <button type="button" class="bg-swatch-btn" data-bg-key="crimson" style="background:linear-gradient(135deg,#450a0a,#7f1d1d,#090d16);" title="Crimson Syndicate"></button>
+                    <button type="button" class="bg-swatch-btn" data-bg-key="aurum" style="background:linear-gradient(135deg,#451a03,#78350f,#0f172a);" title="Aurum Gold"></button>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="studioAvatarBorder">Custom Avatar Border</label>
+                  <select id="studioAvatarBorder">
+                    <option value="default">Standard Minimalist</option>
+                    <option value="cyber-cyan">Cyber Cyan Glow</option>
+                    <option value="emerald-matrix">Emerald Matrix</option>
+                    <option value="solar-gold">Solar Gold Tier</option>
+                    <option value="crimson-council">Crimson Council</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- BIODATA UTAMA -->
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="studioFullName">Nama Lengkap</label>
+                  <input type="text" id="studioFullName" required>
+                </div>
+                <div class="form-group">
+                  <label for="studioBirthday">Birthday</label>
+                  <input type="date" id="studioBirthday" style="color-scheme: dark;">
+                </div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="studioRegion">Region / Wilayah</label>
+                  <input type="text" id="studioRegion" placeholder="e.g. Jakarta / National">
+                </div>
+                <div class="form-group">
+                  <label for="studioExpertise">Ahli di Bidang Apa (Field of Expertise)</label>
+                  <select id="studioExpertise">
+                    <option value="">-- Pilih Bidang Keahlian Utama --</option>
+                    <option value="Artificial Intelligence & Machine Learning">Artificial Intelligence &amp; Machine Learning</option>
+                    <option value="Computer Science & Software Engineering">Computer Science &amp; Software Engineering</option>
+                    <option value="Data Science & Analytics">Data Science &amp; Analytics</option>
+                    <option value="Cybersecurity & Network Systems">Cybersecurity &amp; Network Systems</option>
+                    <option value="Robotics, IoT & Embedded Systems">Robotics, IoT &amp; Embedded Systems</option>
+                    <option value="Biotechnology & Life Sciences">Biotechnology &amp; Life Sciences</option>
+                    <option value="Medicine, Health & Biomedical Engineering">Medicine, Health &amp; Biomedical Engineering</option>
+                    <option value="Environmental Science & Sustainability">Environmental Science &amp; Sustainability</option>
+                    <option value="Renewable Energy & Clean Tech">Renewable Energy &amp; Clean Tech</option>
+                    <option value="Physics, Astronomy & Materials Science">Physics, Astronomy &amp; Materials Science</option>
+                    <option value="Chemistry & Chemical Engineering">Chemistry &amp; Chemical Engineering</option>
+                    <option value="Mechanical & Aerospace Engineering">Mechanical &amp; Aerospace Engineering</option>
+                    <option value="Civil, Architecture & Urban Planning">Civil, Architecture &amp; Urban Planning</option>
+                    <option value="Mathematics & Quantitative Modeling">Mathematics &amp; Quantitative Modeling</option>
+                    <option value="Economics, Finance & Quantitative Policy">Economics, Finance &amp; Quantitative Policy</option>
+                    <option value="Public Policy, Law & International Relations">Public Policy, Law &amp; International Relations</option>
+                    <option value="Social Sciences, Psychology & Education">Social Sciences, Psychology &amp; Education</option>
+                    <option value="Business Strategy, Entrepreneurship & Operations">Business Strategy, Entrepreneurship &amp; Operations</option>
+                    <option value="Product Design, UI/UX & Media Arts">Product Design, UI/UX &amp; Media Arts</option>
+                    <option value="Agriculture, Food Tech & Marine Science">Agriculture, Food Tech &amp; Marine Science</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="studioHobby">Hobby</label>
+                  <input type="text" id="studioHobby" placeholder="e.g. Astrophotography, Chess, Soldering">
+                </div>
+                <div class="form-group">
+                  <label for="studioDream">Dream / Vision</label>
+                  <input type="text" id="studioDream" placeholder="e.g. Build autonomous climate sensors">
+                </div>
+              </div>
+
+              <div class="form-group" id="studioOrgGroup">
+                <label for="studioInstitution" id="studioOrgLabel">Sekolah Asal</label>
+                <input type="text" id="studioInstitution">
+                <select id="studioAffiliationCompanySelect" style="display:none;"></select>
+                <small id="studioOrgVerifyNote" style="display:none; font-size:11px; margin-top:4px;"></small>
+              </div>
+              <div class="form-group" id="studioPortfolioGroup" style="display:none;">
+                <label for="studioPortfolio">Portofolio Komunitas</label>
+                <input type="text" id="studioPortfolio">
+              </div>
+              <div class="form-group" id="studioEducationGroup" style="display:none;">
+                <label for="studioEducation">Riwayat Pendidikan</label>
+                <input type="text" id="studioEducation">
+              </div>
+
+              <!-- BAGIAN ACHIEVEMENT: TERBAGI MENJADI STOIC BADGE & CONTRIBUTION -->
+              <div style="border:1px solid rgba(255,255,255,0.12); border-radius:14px; padding:14px; background:rgba(15,23,42,0.45);">
+                <label style="display:block; margin-bottom:8px; font-weight:600; color:#f8fafc;">Achievements &amp; Track Record</label>
+                <div class="ach-subtab-bar">
+                  <button type="button" class="ach-subtab-btn is-active" data-ach-tab="stoic-badges">STOIC Badges</button>
+                  <button type="button" class="ach-subtab-btn" data-ach-tab="contributions">Contributions (CV)</button>
+                </div>
+
+                <!-- SUB-TAB 1: STOIC BADGES -->
+                <div id="achPanelStoicBadges">
+                  <small style="display:block; color:#94a3b8; margin-bottom:8px;">Pilih maks. 4 STOIC Badge untuk dipajang di ID Card (ikon akan menyesuaikan aset badge STOIC).</small>
+                  <div id="studioBadgeSelectorList" style="display:flex; flex-direction:column; gap:6px;"></div>
+                </div>
+
+                <!-- SUB-TAB 2: CONTRIBUTIONS (ALA LINKEDIN CV) -->
+                <div id="achPanelContributions" style="display:none; flex-direction:column; gap:12px;">
+                  <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <small style="color:#94a3b8;">Catat pengalaman &amp; kontribusi nyata (Volunteer, Workshop, Hackathon, dll).</small>
+                    <button type="button" id="toggleContribFormBtn" class="save-row-btn">+ Add Contribution</button>
+                  </div>
+
+                  <!-- FORM TAMBAH CONTRIBUTION -->
+                  <div id="contribBuilderBox" style="display:none; flex-direction:column; gap:10px; padding:12px; border-radius:10px; background:rgba(0,0,0,0.4); border:1px solid rgba(147,197,253,0.28);">
+                    <div class="form-row-2">
+                      <div class="form-group" style="margin-bottom:0;">
+                        <label for="contribType">Type of Contribution *</label>
+                        <select id="contribType">
+                          <option value="Volunteer Experience">Volunteer Experience</option>
+                          <option value="Workshop Participant">Workshop Participant</option>
+                          <option value="Conference / Symposium Speaker">Conference / Symposium Speaker</option>
+                          <option value="Hackathon / Competition Finalist">Hackathon / Competition Finalist</option>
+                          <option value="Open-Source Contributor">Open-Source Contributor</option>
+                          <option value="Research Assistant / Lab Intern">Research Assistant / Lab Intern</option>
+                          <option value="Community Organizer / Committee">Community Organizer / Committee</option>
+                          <option value="Mentor / Peer Tutor">Mentor / Peer Tutor</option>
+                          <option value="Field Expedition / Survey">Field Expedition / Survey</option>
+                          <option value="Grant / Fellowship Recipient">Grant / Fellowship Recipient</option>
+                        </select>
+                      </div>
+                      <div class="form-group" style="margin-bottom:0;">
+                        <label for="contribEventName">Name of Event / Program *</label>
+                        <input type="text" id="contribEventName" placeholder="e.g. National Youth Science Camp 2026">
+                      </div>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom:0;">
+                      <label for="contribOrganizer">Organizer / Institution *</label>
+                      <input type="text" id="contribOrganizer" placeholder="e.g. BRIN / IEEE Indonesia / STOIC Chapter">
+                    </div>
+
+                    <div class="form-group" style="margin-bottom:0;">
+                      <label for="contribDescription">Description</label>
+                      <textarea id="contribDescription" rows="2" placeholder="Jelaskan peran, kontribusi utama, dan hasil yang dicapai..."></textarea>
+                    </div>
+
+                    <!-- INPUT SKILLS STOIC -->
+                    <div class="form-group" style="margin-bottom:0;">
+                      <label for="contribSkillSelect">Skills Used (Pilih dari Daftar Keahlian STOIC)</label>
+                      <div style="display:flex; gap:6px;">
+                        <select id="contribSkillSelect" style="flex:1;">
+                          <option value="">-- Pilih Skill --</option>
+                          <option value="Python">Python</option>
+                          <option value="C / C++">C / C++</option>
+                          <option value="JavaScript / Web Dev">JavaScript / Web Dev</option>
+                          <option value="Machine Learning">Machine Learning</option>
+                          <option value="Data Analysis">Data Analysis</option>
+                          <option value="Scientific Writing">Scientific Writing</option>
+                          <option value="Literature Review">Literature Review</option>
+                          <option value="Embedded Systems / IoT">Embedded Systems / IoT</option>
+                          <option value="PCB Design">PCB Design</option>
+                          <option value="CAD / 3D Modeling">CAD / 3D Modeling</option>
+                          <option value="Laboratory Wet-Lab">Laboratory Wet-Lab</option>
+                          <option value="Statistical Modeling">Statistical Modeling</option>
+                          <option value="Public Speaking">Public Speaking</option>
+                          <option value="Project Management">Project Management</option>
+                          <option value="Policy Analysis">Policy Analysis</option>
+                          <option value="UI/UX Prototyping">UI/UX Prototyping</option>
+                          <option value="Community Leadership">Community Leadership</option>
+                          <option value="Grant & Proposal Writing">Grant &amp; Proposal Writing</option>
+                        </select>
+                        <button type="button" id="addContribSkillBtn" class="gov-btn-sm is-accept">+ Skill</button>
+                      </div>
+                      <div id="contribSelectedSkillsChips" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;"></div>
+                    </div>
+
+                    <!-- LAMPIRAN FOTO ATAU PDF MAX 3 HALAMAN -->
+                    <div class="form-group" style="margin-bottom:0;">
+                      <label for="contribAttachmentFile">Lampiran Bukti (Foto JPG/PNG atau PDF maks. 3 halaman)</label>
+                      <input type="file" id="contribAttachmentFile" accept="image/*,.pdf,application/pdf" class="file-input">
+                      <small id="contribFileHint" style="color:#94a3b8; font-size:11px;">Sertifikat, dokumentasi kegiatan, atau ringkasan bukti (PDF maksimal 3 halaman).</small>
+                    </div>
+
+                    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+                      <button type="button" id="cancelContribBtn" class="gov-btn-sm">Batal</button>
+                      <button type="button" id="saveContribItemBtn" class="gov-btn-sm is-accept">Tambahkan ke Daftar CV</button>
+                    </div>
+                  </div>
+
+                  <!-- LIST CONTRIBUTIONS YANG SUDAH DITAMBAHKAN -->
+                  <div id="studioContributionsList" style="display:flex; flex-direction:column; gap:8px;"></div>
+                </div>
+              </div>
+                <!-- BIO (MAKS. 100 KARAKTER) -->
+                <div class="form-group">
+                  <label for="inputCardBio" style="display:flex; justify-content:space-between;">
+                    <span>Bio Singkat</span>
+                    <span id="bioCharCounter" style="font-size:11px; color:#94a3b8;">0 / 100</span>
+                  </label>
+                  <textarea id="inputCardBio" rows="2" maxlength="100" placeholder="Tulis deskripsi singkat tentang minat riset atau dirimu (maks. 100 karakter)..."></textarea>
+                </div>
+
+                <!-- SOCIAL MEDIA ACCOUNT -->
+                <div class="form-group">
+                  <label for="selectSocialPlatform">Social Media Account</label>
+                  <select id="selectSocialPlatform">
+                    <option value="">-- Tidak Menampilkan Sosial Media --</option>
+                    <option value="instagram">Instagram</option>
+                    <option value="linkedin">LinkedIn</option>
+                    <option value="discord">Discord</option>
+                    <option value="github">GitHub</option>
+                    <option value="x">X (Twitter)</option>
+                    <option value="facebook">Facebook</option>
+                    <option value="tiktok">TikTok</option>
+                    <option value="youtube">YouTube</option>
+                    <option value="threads">Threads</option>
+                    <option value="researchgate">ResearchGate</option>
+                    <option value="orcid">ORCID</option>
+                  </select>
+                </div>
+
+                <!-- INPUT URL SOSMED (MUNCUL OTOMATIS SAAT PLATFORM DIPILIH) -->
+                <div class="form-group" id="socialUrlWrapper" style="display: none;">
+                  <label for="inputSocialUrl" id="socialUrlLabel">Profile URL *</label>
+                  <input type="url" id="inputSocialUrl" placeholder="https://...">
+                  <small id="socialUrlHint" style="display:block; margin-top:5px; font-size:11px; color:#94a3b8;"></small>
+                </div>
+
+              <button type="submit" class="primary-btn" id="saveIdCardStudioBtn">Simpan Semua Perubahan Profil &amp; ID Card</button>
+            </form>
+          </div>
+
+          <!-- KOLOM KANAN: LIVE CREDENTIAL & CV PREVIEW -->
+          <div class="glass-card">
+            <h3>Live Credential &amp; Portfolio Preview</h3>
+            <div class="id-card-preview-shell">
+              <div class="id-card-banner-area" id="previewBannerBox"></div>
+              <div class="id-card-body-wrap">
+                <div style="display:flex; align-items:flex-end; justify-content:space-between; gap:12px;">
+                  <div class="avatar-frame-wrap border-default" id="previewAvatarFrame">
+                    <img id="previewAvatarImg" src="assets/media/stoic_main_logo.png" alt="Avatar">
+                  </div>
+                  <span id="previewStoicId" style="font-family:monospace; font-size:11px; color:#93c5fd; background:rgba(15,23,42,0.85); border:1px solid rgba(147,197,253,0.3); padding:4px 10px; border-radius:999px;">STOIC-ID</span>
+                </div>
+
+                <div>
+                  <h4 id="previewFullName" style="font-size:17px; margin:2px 0; color:#fff;">Member Name</h4>
+                  <div id="previewExpertise" style="font-size:12px; color:#93c5fd; font-weight:500;">Field of Expertise: -</div>
+                  <span id="previewRegion" style="font-size:11.5px; color:#94a3b8;">Region: -</span>
+                  <p id="previewBio" style="display:none; font-size:12px; color:#cbd5e1; margin-top:6px; text-align:left; word-break:break-word;"></p>
+                  <div id="previewSocialWrap" style="display:none; margin-top:8px;"></div>
+                </div>
+
+                <!-- STOIC BADGES PREVIEW -->
+                <div class="badge-chip-list" id="previewBadgesRow"></div>
+
+                <div id="previewStatusBox">
+                  <strong id="previewRoleTitle">MEMBER</strong>
+                  <div id="previewRoleSub">Verified Student Investigator</div>
+                </div>
+
+                <!-- DETAIL BIODATA -->
+                <div style="display:flex; flex-direction:column; gap:7px; font-size:12.5px; border-top:1px solid rgba(255,255,255,0.1); padding-top:12px;">
+                  <div style="display:flex; justify-content:space-between;"><span id="previewOrgLabel" style="color:#94a3b8;">Sekolah Asal</span><strong id="previewOrgValue">-</strong></div>
+                  <div id="previewPortfolioRow" style="display:none; justify-content:space-between;"><span style="color:#94a3b8;">Portofolio</span><strong id="previewPortfolioValue">-</strong></div>
+                  <div style="display:flex; justify-content:space-between;"><span style="color:#94a3b8;">Birthday</span><strong id="previewBirthdayValue">-</strong></div>
+                  <div style="display:flex; justify-content:space-between;"><span style="color:#94a3b8;">Hobby</span><strong id="previewHobbyValue">-</strong></div>
+                  <div style="display:flex; justify-content:space-between; gap:12px;"><span style="color:#94a3b8;">Dream</span><strong id="previewDreamValue" style="text-align:right;">-</strong></div>
+                  <div style="display:flex; justify-content:space-between;"><span style="color:#94a3b8;">Merit Points</span><strong id="previewMeritValue" style="color:#fcd34d;">0 PTS</strong></div>
+                </div>
+
+                <!-- PREVIEW RINGKAS CONTRIBUTIONS CV -->
+                <div style="border-top:1px solid rgba(255,255,255,0.1); padding-top:12px;">
+                  <div style="font-family:monospace; font-size:10.5px; letter-spacing:1px; color:#94a3b8; margin-bottom:8px;">VERIFIED CONTRIBUTIONS (<span id="previewContribCount">0</span>)</div>
+                  <div id="previewContributionsList" style="display:flex; flex-direction:column; gap:8px;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div id="mapPickerModal" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,0.82); align-items:center; justify-content:center; padding:20px;">
+    <div style="background:#0d0f14; border:1px solid rgba(255,255,255,0.16); border-radius:14px; width:100%; max-width:600px; padding:20px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <strong style="font-size:15px; color:#fff;">Klik Titik Lokasi Lab / Basis di Peta</strong>
+        <button type="button" id="closeMapPickerBtn" style="background:none; border:none; color:#fff; font-size:18px; cursor:pointer;">✕</button>
+      </div>
+      <div id="leafletMapCanvas" style="height:320px; border-radius:10px; overflow:hidden; margin-bottom:12px;"></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+        <span id="pickedCoordText" style="font-size:12px; color:#94a3b8;">Belum ada titik dipilih</span>
+        <button type="button" id="confirmMapBtn" class="save-row-btn" disabled>Gunakan Lokasi Ini</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dashboard.js"></script>
+</body>
+</html>

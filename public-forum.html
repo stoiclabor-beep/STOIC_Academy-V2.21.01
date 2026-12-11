@@ -1,0 +1,1764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>STOIC | Public Forum & Discourse</title>
+  <link rel="icon" type="image/png" href="assets/media/stoic_ico.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/compromise"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #050505;
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      line-height: 1.55;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 12vw 12vw;
+      pointer-events: none;
+    }
+
+    /* TOPBAR */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 18px 48px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      background: rgba(5,5,5,0.88);
+      backdrop-filter: blur(12px);
+    }
+    .brand-link {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: #fff;
+      font-size: 13px;
+      letter-spacing: 2px;
+      font-weight: 500;
+    }
+    .brand-link img { height: 26px; }
+    .nav-group { display: flex; gap: 10px; }
+    .pill-btn {
+      text-decoration: none;
+      color: rgba(255,255,255,0.7);
+      font-size: 12px;
+      padding: 7px 15px;
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 999px;
+      transition: 0.2s;
+    }
+    .pill-btn:hover { color: #fff; border-color: rgba(255,255,255,0.45); }
+
+    /* CONTAINER UTAMA */
+    .container {
+      position: relative;
+      z-index: 5;
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 48px 28px 96px;
+    }
+
+    /* HEADER CENTERED */
+    .forum-hero {
+      text-align: center;
+      max-width: 720px;
+      margin: 0 auto 38px;
+    }
+    .hero-eyebrow {
+      display: inline-block;
+      font-size: 11px;
+      letter-spacing: 2.2px;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.45);
+      margin-bottom: 10px;
+    }
+    .hero-title {
+      font-size: clamp(2.1rem, 4.2vw, 3.1rem);
+      font-weight: 400;
+      letter-spacing: -0.025em;
+      margin-bottom: 10px;
+    }
+    .hero-sub {
+      color: rgba(255,255,255,0.55);
+      font-size: 14px;
+    }
+
+    /* VIBES CHOICE TABS */
+    .vibes-bar {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+    .vibe-pill {
+      padding: 9px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.03);
+      color: #94a3b8;
+      font-size: 13px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .vibe-pill:hover { color: #fff; border-color: rgba(255,255,255,0.3); }
+    .vibe-pill.is-active {
+      background: #ffffff;
+      color: #050505;
+      border-color: #ffffff;
+      font-weight: 600;
+    }
+
+    /* CONTROL ROW: [CREATE FORUM] | [SEARCH JUDUL] | [KATEGORI] */
+    .controls-row {
+      display: grid;
+      grid-template-columns: auto 1fr 230px;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 28px;
+      background: rgba(14, 15, 19, 0.85);
+      border: 1px solid rgba(255,255,255,0.09);
+      padding: 12px;
+      border-radius: 14px;
+    }
+    @media (max-width: 820px) {
+      .controls-row { grid-template-columns: 1fr; }
+      .topbar { padding: 16px 20px; }
+    }
+
+    .btn-create-forum {
+      background: #ffffff;
+      color: #050505;
+      border: none;
+      padding: 11px 20px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.2s, opacity 0.2s;
+    }
+    .btn-create-forum:hover { transform: translateY(-1px); opacity: 0.92; }
+
+    .search-wrap { position: relative; }
+    .search-wrap svg {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #64748b;
+    }
+    .search-wrap input, .controls-row select {
+      width: 100%;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      color: #f8fafc;
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-family: inherit;
+    }
+    .search-wrap input { padding-left: 40px; }
+    .search-wrap input:focus, .controls-row select:focus {
+      outline: none;
+      border-color: rgba(255,255,255,0.38);
+    }
+    select option { background: #0f1117; color: #fff; }
+
+    /* GRID KARTU FORUM */
+    .rooms-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+      gap: 20px;
+    }
+    @media (max-width: 480px) { .rooms-grid { grid-template-columns: 1fr; } }
+
+    .room-card {
+      background: rgba(14, 15, 19, 0.85);
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 16px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      transition: transform 0.25s ease, border-color 0.25s ease;
+    }
+    .room-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(255,255,255,0.28);
+    }
+
+    .room-badges {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .vibe-badge {
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+    .vibe-chillful { background: rgba(56, 189, 248, 0.14); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.3); }
+    .vibe-confinement { background: rgba(251, 191, 36, 0.14); color: #fcd34d; border: 1px solid rgba(251, 191, 36, 0.3); }
+    .vibe-learning { background: rgba(167, 139, 250, 0.14); color: #c4b5fd; border: 1px solid rgba(167, 139, 250, 0.3); }
+
+    .cat-tag {
+      font-size: 11px;
+      color: #94a3b8;
+      background: rgba(255,255,255,0.05);
+      padding: 3px 9px;
+      border-radius: 6px;
+    }
+
+    .room-title {
+      font-size: 18px;
+      font-weight: 500;
+      color: #fff;
+      margin: 8px 0 6px;
+    }
+    .room-desc {
+      font-size: 13px;
+      color: #94a3b8;
+      line-height: 1.55;
+    }
+
+    .room-meta-box {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+    .meta-line { display: flex; justify-content: space-between; gap: 8px; }
+    .meta-line span:first-child { color: #64748b; }
+    .doc-links-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+    .doc-chip {
+      font-size: 11px;
+      color: #93c5fd;
+      text-decoration: none;
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.28);
+      padding: 4px 9px;
+      border-radius: 6px;
+    }
+    .doc-chip:hover { background: rgba(59, 130, 246, 0.22); }
+
+    .room-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255,255,255,0.07);
+      gap: 10px;
+    }
+    .creator-info { font-size: 12px; color: #64748b; }
+    .creator-info strong { color: #e2e8f0; display: block; font-weight: 500; }
+
+    .btn-enter {
+      background: #ffffff;
+      color: #050505;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-enter.is-full {
+      background: rgba(255,255,255,0.08);
+      color: #64748b;
+      cursor: not-allowed;
+    }
+    .btn-del-room {
+      background: rgba(239,68,68,0.12);
+      color: #fca5a5;
+      border: 1px solid rgba(239,68,68,0.3);
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+
+    /* MODAL OVERLAY (CREATE FORUM & ROOM CHAT) */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(3, 4, 8, 0.82);
+      backdrop-filter: blur(12px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-overlay.is-open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 580px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #0d0f14;
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 16px;
+      padding: 28px;
+      position: relative;
+    }
+    .modal-close {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.05);
+      color: #fff;
+      cursor: pointer;
+    }
+
+    .form-group { margin-bottom: 14px; }
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      color: #94a3b8;
+      margin-bottom: 6px;
+    }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: #fff;
+      padding: 10px 13px;
+      border-radius: 9px;
+      font-size: 13.5px;
+      font-family: inherit;
+    }
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 560px) { .form-row-2 { grid-template-columns: 1fr; } }
+
+    .vibe-selector-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .vibe-choice-btn {
+      padding: 10px 8px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.03);
+      color: #94a3b8;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: center;
+    }
+    .vibe-choice-btn.is-selected {
+      background: #ffffff;
+      color: #050505;
+      border-color: #ffffff;
+      font-weight: 600;
+    }
+
+    /* ROOM DISCUSSION MODAL */
+    .chat-modal-card {
+      max-width: 760px;
+      height: 84vh;
+      display: flex;
+      flex-direction: column;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    /* OVERRIDE KHUSUS ROOM CHAT JADI FULL-FRAME + SIDEBAR ID CARD */
+    #roomChatModal {
+      padding: 0;
+      background: #050505;
+    }
+    #roomChatModal.is-open {
+      display: grid;
+      grid-template-columns: 1fr 370px;
+    }
+    #roomChatModal .chat-modal-card {
+      max-width: none;
+      width: 100%;
+      height: 100vh;
+      max-height: 100vh;
+      border-radius: 0;
+      border: none;
+      border-right: 1px solid rgba(255,255,255,0.08);
+    }
+
+    /* PANEL KANAN: STOIC DIGITAL ID CARD */
+    .room-idcard-sidebar {
+      height: 100vh;
+      background: #07090e;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow-y: auto;
+    }
+    .stoic-id-card {
+      border-radius: 16px;
+      padding: 20px;
+      background: linear-gradient(145deg, rgba(255,255,255,0.07), rgba(255,255,255,0.02));
+      border: 1px solid rgba(255,255,255,0.16);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .idcard-avatar {
+      width: 64px;
+      height: 64px;
+      border-radius: 14px;
+      object-fit: cover;
+      border: 1px solid rgba(255,255,255,0.25);
+      background: #11151f;
+    }
+
+    /* WARNA BOX STATUS ROLE */
+    .role-status-box {
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .role-status-box.role-member {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: #f8fafc;
+    }
+    .role-status-box.role-affiliation {
+      background: linear-gradient(135deg, rgba(203,213,225,0.22), rgba(148,163,184,0.14));
+      border: 1px solid #cbd5e1;
+      color: #f1f5f9;
+    }
+    .role-status-box.role-teacher {
+      background: rgba(16,185,129,0.18);
+      border: 1px solid #10b981;
+      color: #a7f3d0;
+    }
+    .role-status-box.role-administrator {
+      background: rgba(59,130,246,0.2);
+      border: 1px solid #3b82f6;
+      color: #bfdbfe;
+    }
+    .role-status-box.role-council {
+      background: rgba(239,68,68,0.2);
+      border: 1px solid #ef4444;
+      color: #fecaca;
+    }
+
+    @media (max-width: 960px) {
+      #roomChatModal.is-open {
+        grid-template-columns: 1fr;
+        overflow-y: auto;
+      }
+      .room-idcard-sidebar {
+        height: auto;
+        border-top: 1px solid rgba(255,255,255,0.1);
+      }
+    }
+
+    .chat-modal-head {
+      padding: 18px 24px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      background: #0a0c10;
+    }
+    .chat-modal-feed {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .forum-msg-item {
+      background: rgba(255,255,255,0.035);
+      border: 1px solid rgba(255,255,255,0.07);
+      padding: 12px 15px;
+      border-radius: 12px;
+    }
+    .forum-msg-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: #94a3b8;
+      margin-bottom: 5px;
+    }
+    .chat-modal-form {
+      padding: 14px 20px;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      display: flex;
+      gap: 10px;
+      background: #0a0c10;
+    }
+    .chat-modal-form input {
+      flex: 1;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 999px;
+      font-size: 13.5px;
+    }
+
+    .forum-msg-item.is-ask {
+      border-color: rgba(251, 191, 36, 0.45);
+      background: rgba(251, 191, 36, 0.06);
+    }
+    .forum-msg-item.is-help-reply {
+      margin-left: 22px;
+      border-left: 3px solid rgba(56, 189, 248, 0.55);
+    }
+    .forum-msg-item.is-helpful-winner {
+      border-color: rgba(34, 197, 94, 0.6);
+      background: rgba(34, 197, 94, 0.09);
+    }
+    .badge-ask {
+      background: rgba(251, 191, 36, 0.18);
+      color: #fcd34d;
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 5px;
+      margin-right: 6px;
+    }
+    .badge-helpful {
+      background: rgba(34, 197, 94, 0.2);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 5px;
+      margin-left: 6px;
+    }
+    .msg-actions-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+      align-items: center;
+    }
+    .mini-action-btn {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.14);
+      color: #cbd5e1;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .mini-action-btn:hover { color: #fff; border-color: rgba(255,255,255,0.4); }
+    .mini-action-btn.is-award {
+      background: rgba(34, 197, 94, 0.14);
+      border-color: rgba(34, 197, 94, 0.4);
+      color: #86efac;
+    }
+  .forum-meeting-box {
+    margin-top: 16px;
+    padding: 14px;
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(147, 197, 253, 0.22);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .fm-primary-btn {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: none;
+    background: #38bdf8;
+    color: #07090e;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.15s;
+  }
+  .fm-primary-btn:hover:not(:disabled) {
+    opacity: 0.92;
+  }
+  .fm-primary-btn:disabled {
+    background: rgba(148, 163, 184, 0.2);
+    color: #94a3b8;
+    cursor: not-allowed;
+  }
+  .fm-acc-btn {
+    flex: 1;
+    padding: 7px 10px;
+    border-radius: 6px;
+    border: 1px solid rgba(52, 211, 153, 0.5);
+    background: rgba(16, 185, 129, 0.18);
+    color: #6ee7b7;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .fm-rej-btn {
+    flex: 1;
+    padding: 7px 10px;
+    border-radius: 6px;
+    border: 1px solid rgba(248, 113, 113, 0.5);
+    background: rgba(239, 68, 68, 0.18);
+    color: #fca5a5;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  </style>
+</head>
+<body>
+
+  <div class="bg-grid"></div>
+
+  <header class="topbar">
+    <a href="home.html" class="brand-link">
+      <img src="assets/media/stoic_main_logo.png" alt="STOIC">
+      <span>STOIC FORUM</span>
+    </a>
+    <div class="nav-group">
+      <a href="forum.html" class="pill-btn">← Hall</a>
+      <a href="private-chat.html" class="pill-btn">Private DM</a>
+      <a href="home.html" class="pill-btn">Portal</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- JUDUL ALIGN CENTER -->
+    <section class="forum-hero">
+      <span class="hero-eyebrow">05 • CONSORTIUM DISCOURSE BOARD</span>
+      <h1 class="hero-title">Peer Forum &amp; Study Rooms</h1>
+      <p class="hero-sub">Pilih suasana diskusi yang sesuai: obrolan santai lintas divisi, ruang fokus proyek terikat merit, atau sesi tanya-jawab mata pelajaran.</p>
+    </section>
+
+    <!-- BARIS KONTROL: KIRI CREATE FORUM | TENGAH SEARCH JUDUL | KANAN VIBES CHOICE -->
+    <div class="controls-row" id="controlsRow">
+      <button type="button" class="btn-create-forum" id="openCreateForumBtn">+ Create Forum</button>
+
+      <div class="search-wrap">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" id="forumSearchInput" placeholder="Cari judul forum...">
+      </div>
+
+      <select id="forumVibeFilter">
+        <option value="ALL">All Vibes</option>
+        <option value="chillful">Chillful Chat</option>
+        <option value="confinement">Confinement Chat</option>
+        <option value="learning">Learning Course</option>
+      </select>
+
+      <!-- Muncul otomatis saat Vibe = Learning Course -->
+      <select id="forumSubjectFilter" style="display: none;">
+        <option value="ALL">Semua Mata Pelajaran</option>
+        <option value="Fisika">Fisika</option>
+        <option value="Matematika">Matematika</option>
+        <option value="Biologi">Biologi</option>
+        <option value="Kimia">Kimia</option>
+        <option value="Ekonomi">Ekonomi</option>
+        <option value="Sosiologi">Sosiologi</option>
+        <option value="Sejarah">Sejarah</option>
+        <option value="Astronomi">Astronomi</option>
+      </select>
+    </div>
+
+    <!-- DAFTAR FORUM ROOMS -->
+    <div class="rooms-grid" id="forumRoomsGrid">
+      <p style="color: #64748b; font-size: 14px;">Memuat ruang forum...</p>
+    </div>
+  </main>
+
+  <!-- ==================== MODAL CREATE FORUM ==================== -->
+  <div class="modal-overlay" id="createForumModal">
+    <div class="modal-card">
+      <button type="button" class="modal-close" id="closeCreateModalBtn">✕</button>
+      <h2 style="font-size: 20px; font-weight: 500; margin-bottom: 4px;">Create New Forum</h2>
+      <p style="font-size: 12.5px; color: #94a3b8; margin-bottom: 16px;">Pilih tipe vibes forum dan lengkapi indikator yang diperlukan.</p>
+
+      <!-- PILIHAN 3 VIBES -->
+      <div class="vibe-selector-grid" id="modalVibeSelector">
+        <button type="button" class="vibe-choice-btn is-selected" data-vibe="chillful">Chillful Chat</button>
+        <button type="button" class="vibe-choice-btn" data-vibe="confinement">Confinement Chat</button>
+        <button type="button" class="vibe-choice-btn" data-vibe="learning">Learning Course</button>
+      </div>
+
+      <form id="createForumForm">
+        <!-- 1. INDIKATOR CHILLFUL CHAT -->
+        <div id="fieldsChillful">
+          <div class="form-group">
+            <label for="chillTitle">Judul Forum *</label>
+            <input type="text" id="chillTitle" placeholder="e.g. Diskusi Santai Tren AI & Riset Pelajar 2026">
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="chillCategory">Kategori</label>
+              <select id="chillCategory">
+                <option value="General Inquiry">General Inquiry</option>
+                <option value="Methodology Critique">Methodology Critique</option>
+                <option value="Call for Collaborators">Call for Collaborators</option>
+                <option value="Contingent & Programs">Contingent &amp; Programs</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="chillMaxMembers">Batas Anggota (Max Members) *</label>
+              <input type="number" id="chillMaxMembers" min="2" max="500" value="25">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="chillTopic">Topik Pembahasan *</label>
+            <textarea id="chillTopic" rows="3" placeholder="Jelaskan topik obrolan santai yang akan dibahas..."></textarea>
+          </div>
+        </div>
+
+        <!-- 2. INDIKATOR CONFINEMENT CHAT -->
+        <div id="fieldsConfinement" style="display: none;">
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="confTitle">Judul Confinement Room *</label>
+              <input type="text" id="confTitle" placeholder="e.g. Tim Penyusunan Paper Energi Terbarukan">
+            </div>
+            <div class="form-group">
+              <label for="confMaxMembers">Batas Anggota (Max Members) *</label>
+              <input type="number" id="confMaxMembers" min="2" max="100" value="10">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="confGoal">Tujuan Utama *</label>
+            <textarea id="confGoal" rows="2" placeholder="Target konkret dan output akhir dari confinement room ini..."></textarea>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="confMerit">Kontribusi Merit (PTS) *</label>
+              <input type="number" id="confMerit" min="0" value="50" placeholder="e.g. 50">
+            </div>
+            <div class="form-group">
+              <label for="confBinding">Binding Project *</label>
+              <input type="text" id="confBinding" placeholder="Nama proyek STOIC terkait">
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="confRulesFile">Upload Rules (README.md) *</label>
+              <input type="file" id="confRulesFile" accept=".md,.markdown,text/markdown">
+            </div>
+            <div class="form-group">
+              <label for="confCvFile">Upload CV Pembuat (.pdf) *</label>
+              <input type="file" id="confCvFile" accept=".pdf,application/pdf">
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. INDIKATOR LEARNING COURSE -->
+        <div id="fieldsLearning" style="display: none;">
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="learnSubject">Subkategori Mata Pelajaran *</label>
+              <select id="learnSubject">
+                <option value="Fisika">Fisika</option>
+                <option value="Matematika">Matematika</option>
+                <option value="Biologi">Biologi</option>
+                <option value="Kimia">Kimia</option>
+                <option value="Ekonomi">Ekonomi</option>
+                <option value="Sosiologi">Sosiologi</option>
+                <option value="Sejarah">Sejarah</option>
+                <option value="Astronomi">Astronomi</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="learnMaxMembers">Batas Pengguna (Max Users) *</label>
+              <input type="number" id="learnMaxMembers" min="2" max="200" value="15">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="learnTitle">Judul Pertanyaan / Course *</label>
+            <input type="text" id="learnTitle" placeholder="e.g. Pembahasan Soal Mekanika Fluida & Bernoulli">
+          </div>
+          <div class="form-group">
+            <label for="learnTopic">Detail Soal / Materi yang Ditanyakan *</label>
+            <textarea id="learnTopic" rows="3" placeholder="Tuliskan soal atau konsep yang ingin dibahas bersama..."></textarea>
+          </div>
+          <div class="form-group">
+            <label for="learnCvFile">Upload CV Pembuat (.pdf) *</label>
+            <input type="file" id="learnCvFile" accept=".pdf,application/pdf">
+          </div>
+        </div>
+
+        <button type="submit" class="btn-create-forum" id="submitCreateForumBtn" style="width: 100%; margin-top: 6px;">
+          Publish Forum Room
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL RUANG DISKUSI FORUM ==================== -->
+  <div class="modal-overlay" id="roomChatModal">
+    <div class="modal-card chat-modal-card">
+      <div class="chat-modal-head">
+        <div style="position:absolute; top:18px; right:18px; display:flex; gap:8px; align-items:center;">
+          <button type="button" class="btn-del-room" id="deleteActiveRoomBtn" style="display:none;">Delete Forum</button>
+          <button type="button" class="modal-close" id="closeRoomChatBtn" style="position:static;">✕</button>
+        </div>
+        <div id="activeRoomBadge" style="margin-bottom: 4px;"></div>
+        <h3 id="activeRoomTitle" style="font-size: 18px; font-weight: 500; padding-right: 135px;">Room Title</h3>
+        <p id="activeRoomSub" style="font-size: 12px; color: #94a3b8; margin-top: 2px;"></p>
+      </div>
+
+      <div class="chat-modal-feed" id="roomMessagesFeed"></div>
+
+      <div id="replyTargetBanner" style="display:none; padding:8px 20px; background:rgba(56,189,248,0.12); border-top:1px solid rgba(56,189,248,0.28); font-size:12px; color:#bae6fd; justify-content:space-between; align-items:center;">
+        <span id="replyTargetText">Membalas pertanyaan (Helping Reply)...</span>
+        <button type="button" id="cancelReplyBtn" style="background:none; border:none; color:#fca5a5; cursor:pointer; font-weight:600;">✕ Batal</button>
+      </div>
+
+      <form class="chat-modal-form" id="roomMessageForm">
+        <select id="roomMsgModeSelect" style="background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.14); color:#fff; padding:8px 10px; border-radius:999px; font-size:12px;">
+          <option value="chat">Chat</option>
+          <option value="ask">Ask (Q&amp;A)</option>
+        </select>
+        <input type="text" id="roomMessageInput" placeholder="Tulis pesan atau pertanyaan akademik..." required>
+        <button type="submit" class="btn-enter" id="sendRoomMsgBtn">Kirim</button>
+      </form>
+    </div>
+  <aside class="room-idcard-sidebar" id="roomIdCardSidebar">
+      <div style="font-size: 11px; letter-spacing: 1.5px; color: #94a3b8; text-transform: uppercase;">
+        Verified Credential Card
+      </div>
+
+      <div class="stoic-id-card" id="activeIdCardBox">
+        <div style="display: flex; align-items: center; gap: 14px;">
+          <img src="assets/media/stoic_main_logo.png" alt="Avatar" id="cardAvatarImg" class="idcard-avatar">
+          <div>
+            <div id="cardMemberCode" style="font-family: monospace; font-size: 11px; color: #94a3b8;">STOIC-ID</div>
+            <h4 id="cardFullName" style="font-size: 16px; color: #ffffff; margin: 2px 0;">Nama Lengkap</h4>
+            <span id="cardRegionBadge" style="font-size: 11.5px; color: #cbd5e1;">Region: -</span>
+          </div>
+        </div>
+
+        <div class="role-status-box role-member" id="cardStatusBox">
+          <span id="cardRoleTitle" style="text-transform: uppercase; font-size: 11px;">MEMBER</span>
+          <span id="cardRoleSubtext" style="font-weight: 400; font-size: 12px;">Verified Consortium Participant</span>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 12px;">
+          <div style="display: flex; justify-content: space-between; gap: 12px;">
+            <span id="cardOrgLabel" style="color: #94a3b8;">Sekolah Asal</span>
+            <strong id="cardOrgValue" style="color: #fff; text-align: right;">-</strong>
+          </div>
+
+          <div id="cardPortfolioRow" style="display: none; justify-content: space-between; gap: 12px;">
+            <span style="color: #94a3b8;">Portofolio Komunitas</span>
+            <strong id="cardPortfolioValue" style="color: #e2e8f0; text-align: right;">-</strong>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; gap: 12px;">
+            <span style="color: #94a3b8;">Community Merit</span>
+            <strong id="cardMeritValue" style="color: #fcd34d;">0 PTS</strong>
+          </div>
+        </div>
+      </div>
+      <div class="forum-meeting-box">
+        <!-- Tombol Utama (Initiate / Waiting for agreement / Commit / Start / Join Live) -->
+        <button type="button" id="forumMeetingActionBtn" class="fm-primary-btn">Initiate a meeting</button>
+
+        <!-- Pilihan Agree & Reject Khusus Partisipan Non-Initiator saat Voting -->
+        <div id="forumMeetingVoteRow" style="display:none; gap:8px;">
+          <button type="button" id="forumMeetingAgreeBtn" class="fm-acc-btn">Agree</button>
+          <button type="button" id="forumMeetingRejectBtn" class="fm-rej-btn">Reject</button>
+        </div>
+
+        <small id="forumMeetingQuorumText" style="display:block; font-size:11.5px; color:#94a3b8; line-height:1.4;"></small>
+
+        <!-- Form ACC / Reject Khusus Pembuat Forum saat Member menginisiasi meeting -->
+        <div id="hostMeetingCommitCard" style="display:none; margin-top:4px; padding:10px; background:rgba(0,0,0,0.35); border:1px solid rgba(147,197,253,0.35); border-radius:10px;">
+          <strong style="font-size:12px; color:#f8fafc;">Usulan Meeting Member Mencapai Kuorum!</strong>
+          <p style="font-size:11.5px; color:#94a3b8; margin:4px 0 8px;">Setujui (ACC) untuk mengaktifkan tombol Start the meeting.</p>
+          <div style="display:flex; gap:6px;">
+            <button type="button" id="hostAccMeetingBtn" class="fm-acc-btn">ACC</button>
+            <button type="button" id="hostRejectMeetingBtn" class="fm-rej-btn">Reject</button>
+          </div>
+        </div>
+
+        <!-- Tombol Discard Meeting (Muncul untuk Initiator / Pembuat Forum sebelum status 'live') -->
+        <button type="button" id="discardMeetingBtn" class="fm-rej-btn" style="display:none; width:100%; margin-top:2px;">
+          Discard Meeting
+        </button>
+      </div>
+    </aside>
+  </div>
+  <script src="forum-meeting-widget.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const SUPABASE_URL = 'https://pkhvqhfjxthhrfdldrqq.supabase.co';
+      const SUPABASE_ANON_KEY = 'sb_publishable_GeUb7P-jm3HSKijAl36ZeA_rPb_c9mZ';
+      const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+      let currentUser = null;
+      let currentProfile = null;
+      let allRooms = [];
+      let selectedVibeFilter = 'ALL';
+      let createVibe = 'chillful';
+      let activeRoom = null;
+      let discussContext = null;
+
+      const escapeHtml = (str) => {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      };
+
+      // 1. Cek Sesi Login & Role View-Only (Teacher / Affiliation / Guest)
+      const { data: { session } } = await sb.auth.getSession();
+      if (session && session.user) {
+        currentUser = session.user;
+        const { data: prof } = await sb.from('profiles').select('*').eq('id', currentUser.id).single();
+        currentProfile = prof;
+      }
+
+      const isViewOnlyRole = !currentProfile ||
+        currentProfile.account_status === 'suspended' ||
+        (['teacher', 'affiliation', 'guest'].includes(currentProfile.classification) && currentProfile.role !== 'admin');
+
+      if (isViewOnlyRole) {
+        const createBtn = document.getElementById('openCreateForumBtn');
+        if (createBtn) createBtn.style.display = 'none';
+      }
+
+      const myName = () => currentProfile?.full_name || currentUser?.email?.split('@')[0] || 'Member';
+      const myRank = () => currentProfile?.rank_title || 'Initiate Member';
+
+      // 2. Kontrol Modal Create Forum
+      const createModal = document.getElementById('createForumModal');
+      document.getElementById('openCreateForumBtn').addEventListener('click', () => {
+        if (!currentUser) {
+          alert('Silakan Sign In terlebih dahulu di halaman utama untuk membuat forum.');
+          window.location.href = 'home.html';
+          return;
+        }
+        createModal.classList.add('is-open');
+      });
+
+      document.getElementById('closeCreateModalBtn').addEventListener('click', () => {
+        createModal.classList.remove('is-open');
+      });
+
+      // Switcher 3 Vibes di dalam Modal
+      const vibeBtns = document.querySelectorAll('#modalVibeSelector .vibe-choice-btn');
+      vibeBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          vibeBtns.forEach(b => b.classList.remove('is-selected'));
+          btn.classList.add('is-selected');
+          createVibe = btn.dataset.vibe;
+
+          document.getElementById('fieldsChillful').style.display = createVibe === 'chillful' ? 'block' : 'none';
+          document.getElementById('fieldsConfinement').style.display = createVibe === 'confinement' ? 'block' : 'none';
+          document.getElementById('fieldsLearning').style.display = createVibe === 'learning' ? 'block' : 'none';
+        });
+      });
+
+      // Helper Upload File ke Bucket stoic-papers
+      async function uploadForumAsset(file, folder) {
+        const cleanName = file.name.replace(/\s+/g, '_');
+        const path = `forum/${folder}/${Date.now()}_${cleanName}`;
+        const { error } = await sb.storage.from('stoic-papers').upload(path, file);
+        if (error) throw error;
+        const { data } = sb.storage.from('stoic-papers').getPublicUrl(path);
+        return data.publicUrl;
+      }
+
+      // 3. Submit Form Create Forum
+      document.getElementById('createForumForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!currentUser) return;
+
+        const submitBtn = document.getElementById('submitCreateForumBtn');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Uploading & Creating...';
+
+        try {
+          let payload = {
+            vibe: createVibe,
+            creator_id: currentUser.id,
+            creator_name: myName(),
+            creator_rank: myRank(),
+            member_ids: [currentUser.id]
+          };
+
+          if (createVibe === 'chillful') {
+            const title = document.getElementById('chillTitle').value.trim();
+            const topic = document.getElementById('chillTopic').value.trim();
+            const maxM = parseInt(document.getElementById('chillMaxMembers').value, 10);
+            if (!title || !topic || !maxM) throw new Error('Judul, topik, dan batas anggota wajib diisi.');
+
+            payload.title = title;
+            payload.category = document.getElementById('chillCategory').value;
+            payload.topic_desc = topic;
+            payload.max_members = maxM;
+
+          } else if (createVibe === 'confinement') {
+            const title = document.getElementById('confTitle').value.trim();
+            const goal = document.getElementById('confGoal').value.trim();
+            const maxM = parseInt(document.getElementById('confMaxMembers').value, 10);
+            const merit = parseInt(document.getElementById('confMerit').value, 10) || 0;
+            const binding = document.getElementById('confBinding').value.trim();
+            const rulesFile = document.getElementById('confRulesFile').files[0];
+            const cvFile = document.getElementById('confCvFile').files[0];
+
+            if (!title || !goal || !maxM || !binding || !rulesFile || !cvFile) {
+              throw new Error('Semua kolom Confinement termasuk batas anggota, Rules (.md), dan CV (.pdf) wajib diisi.');
+            }
+
+            const rulesUrl = await uploadForumAsset(rulesFile, 'rules');
+            const cvUrl = await uploadForumAsset(cvFile, 'cv');
+
+            payload.title = title;
+            payload.category = 'Call for Collaborators';
+            payload.topic_desc = goal;
+            payload.max_members = maxM;
+            payload.merit_contribution = merit;
+            payload.binding_project = binding;
+            payload.rules_readme_url = rulesUrl;
+            payload.creator_cv_url = cvUrl;
+
+          } else if (createVibe === 'learning') {
+            const subject = document.getElementById('learnSubject').value;
+            const title = document.getElementById('learnTitle').value.trim();
+            const topic = document.getElementById('learnTopic').value.trim();
+            const maxM = parseInt(document.getElementById('learnMaxMembers').value, 10);
+            const cvFile = document.getElementById('learnCvFile').files[0];
+
+            if (!title || !topic || !maxM || !cvFile) {
+              throw new Error('Subkategori mapel, judul, detail soal, CV (.pdf), dan batas pengguna wajib diisi.');
+            }
+
+            const cvUrl = await uploadForumAsset(cvFile, 'cv');
+
+            payload.title = title;
+            payload.category = 'Learning Course';
+            payload.subject = subject;
+            payload.topic_desc = topic;
+            payload.max_members = maxM;
+            payload.creator_cv_url = cvUrl;
+          }
+
+          if (typeof discussContext !== 'undefined' && discussContext && discussContext.projId) {
+            payload.binding_project = discussContext.title;
+          }
+
+          const { data: createdRoom, error: insertErr } = await sb
+            .from('forum_rooms')
+            .insert(payload)
+            .select()
+            .single();
+          if (insertErr) throw insertErr;
+
+          // Kirim undangan ACC Forum ke SELURUH calon ketua & calon anggota tim (baik yang reject, pending, maupun yang sudah accepted)
+          if (typeof discussContext !== 'undefined' && discussContext && discussContext.projId && createdRoom) {
+            const { data: teamInvs } = await sb
+              .from('project_invitations')
+              .select('id, invitee_id, proposed_role, status')
+              .eq('project_id', discussContext.projId);
+
+            const recipientsMap = new Map();
+            (teamInvs || []).forEach(inv => {
+              if (inv.invitee_id && inv.invitee_id !== currentUser.id) {
+                recipientsMap.set(String(inv.invitee_id), {
+                  invId: inv.id,
+                  role: inv.proposed_role || 'member'
+                });
+              }
+            });
+
+            if (discussContext.rejecterId && discussContext.rejecterId !== currentUser.id && !recipientsMap.has(String(discussContext.rejecterId))) {
+              recipientsMap.set(String(discussContext.rejecterId), { invId: '', role: 'member' });
+            }
+
+            const dmRows = Array.from(recipientsMap.entries()).map(([uid, info]) => ({
+              sender_id: currentUser.id,
+              receiver_id: uid,
+              body: `[GOV_FORUM_INVITE|PROJ:${discussContext.projId}|ROOM:${createdRoom.id}|INV:${info.invId}|ROLE:${info.role}|TITLE:${discussContext.title}]\n${myName()} telah membuka ruang diskusi "${createdRoom.title}" untuk membahas susunan tim pada "${discussContext.title}". Klik ACC Forum untuk langsung bergabung bersama seluruh tim!`
+            }));
+
+            if (dmRows.length > 0) {
+              await sb.from('direct_messages').insert(dmRows);
+            }
+
+            window.history.replaceState({}, '', 'public-forum.html');
+            e.target.reset();
+            createModal.classList.remove('is-open');
+            await loadRooms();
+            await enterForumRoom(createdRoom);
+            return;
+          }
+
+          e.target.reset();
+          createModal.classList.remove('is-open');
+          await loadRooms();
+        } catch (err) {
+          alert(err.message);
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Publish Forum Room';
+        }
+      });
+
+      async function loadRooms() {
+     const { data, error } = await sb
+       .from('forum_rooms')
+       .select('*')
+       .order('created_at', { ascending: false });
+     if (!error) {
+       allRooms = data || [];
+       renderRooms();
+     }
+   }
+
+      function renderRooms() {
+        const gridEl = document.getElementById('forumRoomsGrid');
+        const q = document.getElementById('forumSearchInput').value.toLowerCase().trim();
+        const subj = document.getElementById('forumSubjectFilter').value;
+
+        const filtered = allRooms.filter(r => {
+          const matchVibe = selectedVibeFilter === 'ALL' || r.vibe === selectedVibeFilter;
+          const matchTitle = (r.title || '').toLowerCase().includes(q);
+          const matchSubj = selectedVibeFilter !== 'learning' || subj === 'ALL' || r.subject === subj;
+          return matchVibe && matchTitle && matchSubj;
+        });
+
+        if (!filtered.length) {
+          gridEl.innerHTML = '<p style="color:#64748b; grid-column:1/-1; text-align:center; padding:40px 0;">Belum ada forum yang sesuai filter pencarian.</p>';
+          return;
+        }
+
+        const isAdmin = currentProfile?.role === 'admin';
+
+        gridEl.innerHTML = filtered.map(r => {
+          const members = Array.isArray(r.member_ids) ? r.member_ids : [];
+          const isJoined = currentUser && members.includes(currentUser.id);
+          const isFull = r.max_members && members.length >= r.max_members && !isJoined;
+          const canDelete = currentUser && (currentUser.id === r.creator_id || isAdmin);
+
+          const vibeLabel = r.vibe === 'chillful'
+            ? 'Chillful Chat'
+            : r.vibe === 'confinement'
+              ? 'Confinement Chat'
+              : `Learning • ${r.subject || 'Course'}`;
+
+          let metaHtml = '';
+          if (r.vibe === 'chillful') {
+            metaHtml = `
+              <div class="meta-line"><span>Kapasitas Anggota</span><strong>${members.length} / ${r.max_members} Members</strong></div>
+            `;
+          } else if (r.vibe === 'confinement') {
+            metaHtml = `
+              <div class="meta-line"><span>Kapasitas Anggota</span><strong>${members.length} / ${r.max_members || '∞'} Members</strong></div>
+              <div class="meta-line"><span>Kontribusi Merit</span><strong style="color:#fcd34d;">+${r.merit_contribution} PTS</strong></div>
+              <div class="meta-line"><span>Binding Project</span><strong>${r.binding_project || '-'}</strong></div>
+              <div class="doc-links-row">
+                ${r.rules_readme_url ? `<a href="${r.rules_readme_url}" target="_blank" rel="noopener" class="doc-chip">Rules (README.md) ↗</a>` : ''}
+                ${r.creator_cv_url ? `<a href="${r.creator_cv_url}" target="_blank" rel="noopener" class="doc-chip">CV Pembuat (PDF) ↗</a>` : ''}
+              </div>
+            `;
+          } else {
+            metaHtml = `
+              <div class="meta-line"><span>Mata Pelajaran</span><strong style="color:#c4b5fd;">${r.subject}</strong></div>
+              <div class="meta-line"><span>Batas Pengguna</span><strong>${members.length} / ${r.max_members} Users</strong></div>
+              <div class="doc-links-row">
+                ${r.creator_cv_url ? `<a href="${r.creator_cv_url}" target="_blank" rel="noopener" class="doc-chip">CV Pembuat (PDF) ↗</a>` : ''}
+              </div>
+            `;
+          }
+
+          return `
+            <article class="room-card">
+              <div>
+                <div class="room-badges">
+                  <span class="vibe-badge vibe-${r.vibe}">${vibeLabel}</span>
+                  <span class="cat-tag">${r.category}</span>
+                </div>
+                <h3 class="room-title">${escapeHtml(r.title)}</h3>
+                <p class="room-desc">${escapeHtml(r.topic_desc || '')}</p>
+              </div>
+
+              <div class="room-meta-box">${metaHtml}</div>
+
+              <div class="room-footer">
+                <div class="creator-info">
+                  <strong data-profile-uid="${r.creator_id}" data-profile-name="${escapeHtml(r.creator_name)}">${escapeHtml(r.creator_name)}</strong>
+                  <span>${escapeHtml(r.creator_rank)}</span>
+                </div>
+                <div style="display:flex; gap:6px; align-items:center;">
+                  ${canDelete ? `<button type="button" class="btn-del-room" data-del-room="${r.id}">Hapus</button>` : ''}
+                  <button type="button" class="btn-enter ${!isViewOnlyRole && isFull ? 'is-full' : ''}" data-enter-room="${r.id}" ${!isViewOnlyRole && isFull ? 'disabled' : ''}>
+                    ${isViewOnlyRole ? 'View Room' : (isFull ? 'Penuh' : isJoined ? 'Buka Room' : 'Join & Masuk')}
+                  </button>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        // Event Hapus Room
+        gridEl.querySelectorAll('[data-del-room]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            if (!confirm('Hapus forum room ini secara permanen?')) return;
+            await sb.from('forum_rooms').delete().eq('id', btn.dataset.delRoom);
+            loadRooms();
+          });
+        });
+
+        // Event Join & Masuk Room
+        gridEl.querySelectorAll('[data-enter-room]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const room = allRooms.find(item => item.id === btn.dataset.enterRoom);
+            if (room) enterForumRoom(room); 
+          });
+        });
+        function escapeHtml(str) {
+          if (str === null || str === undefined) return '';
+          return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+        }
+      }
+
+      // 5. Masuk ke Dalam Room Diskusi
+      const roomChatModal = document.getElementById('roomChatModal');
+      document.getElementById('closeRoomChatBtn').addEventListener('click', () => {
+        roomChatModal.classList.remove('is-open');
+        activeRoom = null;
+      });
+
+      async function enterForumRoom(room) {
+        if (!currentUser) {
+          alert('Silakan Sign In terlebih dahulu untuk mengakses ruang forum.');
+          window.location.href = 'home.html';
+          return;
+        }
+
+        const members = Array.isArray(room.member_ids) ? [...room.member_ids] : [];
+        if (!isViewOnlyRole && !members.includes(currentUser.id)) {
+          if (room.max_members && members.length >= room.max_members) {
+            alert('Maaf, kapasitas pengguna untuk forum ini sudah penuh.');
+            return;
+          }
+          members.push(currentUser.id);
+          await sb.from('forum_rooms').update({ member_ids: members }).eq('id', room.id);
+          room.member_ids = members;
+        }
+
+        activeRoom = room;
+        document.getElementById('activeRoomBadge').innerHTML = `<span class="vibe-badge vibe-${room.vibe}">${room.vibe.toUpperCase()}</span>`;
+        document.getElementById('activeRoomTitle').textContent = room.title;
+        document.getElementById('activeRoomSub').textContent = `Dibuat oleh ${room.creator_name} • ${members.length}${room.max_members ? '/' + room.max_members : ''} anggota bergabung${isViewOnlyRole ? ' • MODE VIEW-ONLY' : ''}`;
+
+        const msgForm = document.getElementById('roomMessageForm');
+        if (msgForm) msgForm.style.display = isViewOnlyRole ? 'none' : 'flex';
+
+        renderParticipantIdCard(currentProfile);
+        if (typeof window.initForumMeetingSidebar === 'function') {
+          window.initForumMeetingSidebar({
+            supabase: sb,
+            forumId: room.id,
+            forumCreatorId: room.creator_id,
+            currentUser: currentUser,
+            forumMembers: members
+          });
+        }
+        roomChatModal.classList.add('is-open');
+        await loadRoomMessages(room.id);
+        const delActiveBtn = document.getElementById('deleteActiveRoomBtn');
+        const isCreatorOrAdmin = currentUser && (
+          String(currentUser.id) === String(room.creator_id) ||
+          currentProfile?.role === 'admin'
+        );
+        if (delActiveBtn) {
+          delActiveBtn.style.display = isCreatorOrAdmin ? 'inline-block' : 'none';
+          delActiveBtn.onclick = async () => {
+            if (!confirm(`Hapus forum "${room.title}" secara permanen beserta seluruh pesannya?`)) return;
+            delActiveBtn.disabled = true;
+            await sb.from('forum_room_messages').delete().eq('room_id', room.id);
+            await sb.from('forum_rooms').delete().eq('id', room.id);
+            delActiveBtn.disabled = false;
+            roomChatModal.classList.remove('is-open');
+            activeRoom = null;
+            await loadRooms();
+          };
+        }
+      }
+      function renderParticipantIdCard(profile) {
+        if (!profile) return;
+        const role = (profile.classification || 'member').toLowerCase();
+
+        document.getElementById('cardAvatarImg').src = profile.avatar_url || 'assets/media/stoic_main_logo.png';
+        document.getElementById('cardMemberCode').textContent = profile.stoic_id || 'STOIC-ID';
+        document.getElementById('cardFullName').textContent = profile.full_name || 'Anonymous';
+        document.getElementById('cardRegionBadge').textContent = `Region: ${profile.pic_region || profile.region || 'National'}`;
+        document.getElementById('cardMeritValue').textContent = `${profile.merit_points || 0} PTS`;
+
+        const statusBox = document.getElementById('cardStatusBox');
+        const roleTitle = document.getElementById('cardRoleTitle');
+        const roleSub = document.getElementById('cardRoleSubtext');
+        const orgLabel = document.getElementById('cardOrgLabel');
+        const orgValue = document.getElementById('cardOrgValue');
+        const portfolioRow = document.getElementById('cardPortfolioRow');
+        const portfolioVal = document.getElementById('cardPortfolioValue');
+
+        statusBox.className = 'role-status-box';
+        portfolioRow.style.display = 'none';
+
+        if (role === 'affiliation') {
+          statusBox.classList.add('role-affiliation');
+          roleTitle.textContent = 'AFFILIATION PARTNER';
+          roleSub.textContent = 'Corporate & Institutional Sponsor';
+          orgLabel.textContent = 'Nama Perusahaan';
+          orgValue.textContent = profile.company_name || profile.institution || '-';
+          portfolioRow.style.display = 'flex';
+          portfolioVal.textContent = profile.company_portfolio || 'Belum tercatat';
+        } else if (role === 'teacher') {
+          statusBox.classList.add('role-teacher');
+          roleTitle.textContent = 'TEACHER / MENTOR';
+          roleSub.textContent = 'Academic & Research Supervisor';
+          orgLabel.textContent = 'Riwayat Pendidikan';
+          orgValue.textContent = profile.education_history || profile.institution || '-';
+        } else if (role === 'administrator') {
+          statusBox.classList.add('role-administrator');
+          roleTitle.textContent = 'ADMINISTRATOR';
+          roleSub.textContent = `Regional PIC (${profile.pic_region || 'General'})`;
+          orgLabel.textContent = 'Institusi';
+          orgValue.textContent = profile.institution || '-';
+        } else if (role === 'council') {
+          statusBox.classList.add('role-council');
+          roleTitle.textContent = 'CONSORTIUM COUNCIL';
+          roleSub.textContent = 'Executive Governance Board';
+          orgLabel.textContent = 'Institusi';
+          orgValue.textContent = profile.institution || '-';
+        } else {
+          statusBox.classList.add('role-member');
+          roleTitle.textContent = (profile.classification || 'MEMBER').toUpperCase();
+          roleSub.textContent = 'Verified Student Investigator';
+          orgLabel.textContent = 'Sekolah Asal';
+          orgValue.textContent = profile.institution || '-';
+        }
+      }
+
+      let replyingToAskId = null;
+
+function setReplyTarget(askId, askAuthor, askPreview) {
+  replyingToAskId = askId;
+  const banner = document.getElementById('replyTargetBanner');
+  document.getElementById('replyTargetText').textContent = `Helping Reply untuk ${askAuthor}: "${askPreview.slice(0, 55)}..."`;
+  banner.style.display = 'flex';
+  document.getElementById('roomMsgModeSelect').style.display = 'none';
+  document.getElementById('roomMessageInput').placeholder = 'Tulis penjelasan jawaban yang membantu (min. 4 kata bermakna)...';
+  document.getElementById('roomMessageInput').focus();
+}
+
+function clearReplyTarget() {
+  replyingToAskId = null;
+  document.getElementById('replyTargetBanner').style.display = 'none';
+  document.getElementById('roomMsgModeSelect').style.display = 'block';
+  document.getElementById('roomMessageInput').placeholder = 'Tulis pesan atau pertanyaan akademik...';
+}
+
+document.getElementById('cancelReplyBtn').addEventListener('click', clearReplyTarget);
+
+async function loadRoomMessages(roomId) {
+  const feedEl = document.getElementById('roomMessagesFeed');
+  const { data: msgs } = await sb
+    .from('forum_room_messages')
+    .select('*')
+    .eq('room_id', roomId)
+    .order('created_at', { ascending: true });
+
+  if (!msgs || !msgs.length) {
+    feedEl.innerHTML = '<p style="color:#64748b; font-size:13px; text-align:center; margin:auto;">Belum ada pesan di ruang ini. Mulai diskusi atau ajukan pertanyaan dengan mode Ask!</p>';
+    return;
+  }
+
+  // Cek pertanyaan mana saja yang sudah memiliki 1 Helpful Answer
+  const solvedAskIds = new Set(
+    msgs.filter(m => m.msg_type === 'help_reply' && m.is_helpful).map(m => m.parent_ask_id)
+  );
+  const askMap = new Map(msgs.filter(m => m.msg_type === 'ask').map(m => [m.id, m]));
+
+  feedEl.innerHTML = msgs.map(m => {
+    const timeStr = new Date(m.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    const isAsk = m.msg_type === 'ask';
+    const isHelpReply = m.msg_type === 'help_reply';
+    const parentAsk = isHelpReply ? askMap.get(m.parent_ask_id) : null;
+
+    let badgeHtml = '';
+    if (isAsk) {
+      badgeHtml = `<span class="badge-ask">ASK QUESTION</span>`;
+      if (solvedAskIds.has(m.id)) {
+        badgeHtml += `<span class="badge-helpful">✓ SOLVED</span>`;
+      }
+    } else if (isHelpReply && m.is_helpful) {
+      badgeHtml = `<span class="badge-helpful">★ HELPFUL ANSWER ${m.merit_awarded ? '(+2 PTS)' : ''}</span>`;
+    }
+
+    const quoteHtml = parentAsk
+      ? `<div style="font-size:11.5px; color:#94a3b8; background:rgba(255,255,255,0.04); padding:5px 9px; border-radius:6px; margin-bottom:6px;">Membalas Ask dari <strong data-profile-uid="${parentAsk.sender_id}" data-profile-name="${escapeHtml(parentAsk.sender_name)}">${escapeHtml(parentAsk.sender_name)}</strong>: "${escapeHtml(parentAsk.body.slice(0, 70))}..."</div>`
+      : '';
+
+    let actionsHtml = '';
+    if (!isViewOnlyRole && currentUser) {
+      if (isAsk && !solvedAskIds.has(m.id) && m.sender_id !== currentUser.id) {
+      actionsHtml += `<button type="button" class="mini-action-btn" data-reply-ask="${m.id}" data-ask-author="${m.sender_name}" data-ask-body="${m.body.replace(/"/g, '&quot;')}">↳ Helping Reply</button>`;
+      }
+      // Tombol Helpful Answer hanya muncul untuk penanya asli, 1x per pertanyaan, bukan balasan sendiri
+      if (
+        isHelpReply &&
+        parentAsk &&
+        parentAsk.sender_id === currentUser.id &&
+        !solvedAskIds.has(parentAsk.id) &&
+        m.sender_id !== currentUser.id
+      ) {
+        actionsHtml += `<button type="button" class="mini-action-btn is-award" data-mark-helpful="${m.id}" data-parent-ask="${parentAsk.id}">★ Tandai Helpful Answer (+2 Merit)</button>`;
+      }
+    }
+
+    return `
+      <div class="forum-msg-item ${isAsk ? 'is-ask' : ''} ${isHelpReply ? 'is-help-reply' : ''} ${m.is_helpful ? 'is-helpful-winner' : ''}">
+        <div class="forum-msg-head">
+          <span>${badgeHtml}<strong style="color:#f8fafc;" data-profile-uid="${m.sender_id}" data-profile-name="${escapeHtml(m.sender_name)}">${escapeHtml(m.sender_name)}</strong> (${escapeHtml(m.sender_rank)})</span>
+          <span>${timeStr}</span>
+        </div>
+        ${quoteHtml}
+        <div style="font-size:13.5px; color:#e2e8f0; white-space:pre-wrap;">${escapeHtml(m.body)}</div>
+        ${actionsHtml ? `<div class="msg-actions-row">${actionsHtml}</div>` : ''}
+      </div>
+    `;
+  }).join('');
+
+  // Listener tombol Helping Reply
+  feedEl.querySelectorAll('[data-reply-ask]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      setReplyTarget(btn.dataset.replyAsk, btn.dataset.askAuthor, btn.dataset.askBody);
+    });
+  });
+
+  // Listener tombol Helpful Answer (+2 Merit)
+  feedEl.querySelectorAll('[data-mark-helpful]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      if (!confirm('Tandai balasan ini sebagai satu-satunya Helpful Answer? Pilihan tidak dapat diubah.')) return;
+      btn.disabled = true;
+      btn.textContent = 'Memproses...';
+
+      const { data, error } = await sb.rpc('mark_helpful_answer', {
+        p_ask_id: btn.dataset.parentAsk,
+        p_reply_id: btn.dataset.markHelpful
+      });
+
+      if (error) {
+        alert('Gagal memproses: ' + error.message);
+      } else if (data?.message) {
+        alert(data.message);
+      }
+      await loadRoomMessages(roomId);
+    });
+  });
+
+  feedEl.scrollTop = feedEl.scrollHeight;
+}
+
+document.getElementById('roomMessageForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!activeRoom || !currentUser || isViewOnlyRole) return;
+
+  const input = document.getElementById('roomMessageInput');
+  const body = input.value.trim();
+  if (!body) return;
+
+  const selectedMode = replyingToAskId
+      ? 'help_reply'
+      : document.getElementById('roomMsgModeSelect').value;
+
+    // Sisipkan blok penjagaan ini tepat di sini (antara baris 63 dan 65)
+    if (replyingToAskId) {
+      const { data: targetAskRow } = await sb
+        .from('forum_room_messages')
+        .select('sender_id')
+        .eq('id', replyingToAskId)
+        .single();
+      if (targetAskRow && targetAskRow.sender_id === currentUser.id) {
+        alert('Tidak dapat mengirim Helping Reply pada pertanyaan milik sendiri.');
+        clearReplyTarget();
+        return;
+      }
+    }
+
+  // Jalankan Rule-Based NLP Gatekeeper sebelum mengirim Ask atau Helping Reply
+  if (selectedMode === 'ask' || selectedMode === 'help_reply') {
+    const check = runRuleBasedNLP(body, selectedMode);
+    if (!check.ok) {
+      alert('Ditolak Rule-Based NLP:\n' + check.reason);
+      return;
+    }
+  }
+
+  // --- SISIPKAN KODE COOLDOWN DI SINI ---
+  if (selectedMode === 'ask') {
+    const yesterdayISO = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const { data: recentAsks, error: cooldownErr } = await sb
+      .from('forum_room_messages')
+      .select('created_at')
+      .eq('sender_id', currentUser.id)
+      .eq('msg_type', 'ask')
+      .gte('created_at', yesterdayISO)
+      .order('created_at', { ascending: false })
+      .limit(1);
+
+    if (!cooldownErr && recentAsks && recentAsks.length > 0) {
+      const nextAllowed = new Date(new Date(recentAsks[0].created_at).getTime() + 24 * 60 * 60 * 1000);
+      const diffMs = nextAllowed - Date.now();
+      const hours = Math.floor(diffMs / (1000 * 60 * 60));
+      const minutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+      alert(`Batas harian tercapai: Kamu hanya bisa mengirim 1 Ask setiap 24 jam.\nSilakan tunggu ${hours} jam ${minutes} menit lagi.`);
+      return;
+    }
+  }
+  // -------------------------------------
+
+  input.value = '';
+  const targetAsk = replyingToAskId;
+  clearReplyTarget();
+
+  const { error } = await sb.from('forum_room_messages').insert({
+    room_id: activeRoom.id,
+    sender_id: currentUser.id,
+    sender_name: myName(),
+    sender_rank: myRank(),
+    body,
+    msg_type: selectedMode,
+    parent_ask_id: targetAsk
+  });
+
+  if (error) {
+    alert('Gagal mengirim pesan: ' + error.message);
+    return;
+  }
+  await loadRoomMessages(activeRoom.id);
+});
+
+      // Realtime pesan baru & update status Helpful Answer (+2 Merit) di room aktif
+      sb.channel('stoic-forum-rooms-live')
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'forum_room_messages' }, (payload) => {
+          if (activeRoom && payload.new.room_id === activeRoom.id) {
+            loadRoomMessages(activeRoom.id);
+          }
+        })
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'forum_room_messages' }, (payload) => {
+          if (activeRoom && payload.new.room_id === activeRoom.id) {
+            loadRoomMessages(activeRoom.id);
+          }
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'forum_rooms' }, () => {
+          loadRooms();
+        })
+        .subscribe();
+
+        document.getElementById('forumSearchInput').addEventListener('input', renderRooms);
+        document.getElementById('forumVibeFilter').addEventListener('change', (e) => {
+          selectedVibeFilter = e.target.value;
+          document.getElementById('forumSubjectFilter').style.display =
+            selectedVibeFilter === 'learning' ? 'block' : 'none';
+          renderRooms();
+        });
+        document.getElementById('forumSubjectFilter').addEventListener('change', renderRooms);
+
+      await loadRooms();
+      const urlParams = new URLSearchParams(window.location.search);
+      const openRoomId = urlParams.get('room_id');
+      const discussProjId = urlParams.get('discuss_proj');
+      const rejecterId = urlParams.get('rejecter_id');
+      const discussTitle = urlParams.get('discuss_title');
+
+      // 1. Jika dibuka dari tombol "ACC Forum" di DM -> langsung masuk ke ruang diskusinya
+      if (openRoomId && currentUser) {
+        const targetRoom = allRooms.find(r => String(r.id) === String(openRoomId));
+        if (targetRoom) {
+          await enterForumRoom(targetRoom);
+          await loadRooms();
+        }
+      }
+
+      // 2. Jika dibuka dari tombol "Create Forum" setelah ada kandidat yang Reject di DM
+      if (discussProjId && currentUser && !isViewOnlyRole) {
+        discussContext = {
+          projId: discussProjId,
+          rejecterId: rejecterId || '',
+          title: discussTitle || 'Inisiatif Tim'
+        };
+        createModal.classList.add('is-open');
+        document.getElementById('chillTitle').value = `Diskusi Tim: ${discussContext.title}`;
+        document.getElementById('chillTopic').value = `Ruang musyawarah untuk membahas penolakan peran dan kesepakatan struktur tim pada "${discussContext.title}".`;
+      } 
+    });
+    // =========================================================================
+// STRICT RULE-BASED NLP GATEKEEPER v2 (INTENT & LEXICAL QUALITY DETECTOR)
+// =========================================================================
+const STOPWORDS_ID_EN = new Set([
+  'yang','dan','di','ke','dari','ini','itu','untuk','dengan','pada','adalah','sebagai',
+  'dalam','tidak','akan','juga','atau','ada','mereka','sudah','saya','aku','kamu','dia',
+  'kita','kami','bisa','karena','oleh','saat','jadi','kalau','jika','lagi','saja','aja',
+  'dong','sih','nih','tuh','deh','ya','yah','yuk','bro','gan','min','kak','bang','woy',
+  'gua','gue','gw','lu','lo','elu','ane','ente','mau','pengen','ingin','kasi','kasih',
+  'tolong','coba','tes','test','dong','plis','please','gimana','apa','yaa','nya',
+  'the','is','are','was','were','to','of','and','a','in','that','have','i','it','for',
+  'not','on','with','he','as','you','do','at','this','but','his','by','from','they','we'
+]);
+
+const QUESTION_MARKERS = /\b(apa|apakah|bagaimana|gimana|mengapa|kenapa|siapa|kapan|dimana|berapa|jelaskan|bedanya|perbedaan|cara|langkah|solusi|analisis|rumus|konsep|teori|pengaruh|hubungan|dampak|what|why|how|when|where|which|who|explain|difference|solve|analyze|concept)\b/i;
+
+// Pola eksplisit & implisit minta poin / spam / barter
+const FARMING_PATTERNS = [
+  /\b(tukar|barter|farm|farming|gb|push\s*poin|panen\s*poin|bagi\s*merit|bagi\s*poin|minta\s*poin|mau\s*poin|butuh\s*poin|cari\s*poin)\b/i,
+  /\b(kasih|kasi|beri|transfer|kirim|tambah)\s+(gua|gue|gw|aku|saya|ane)?\s*(poin|point|pts|merit|helpful)\b/i,
+  /\b(klik|tandai|pencet|pilih)\s+(helpful|jawaban|best)\b/i,
+  /\b(asal\s*jawab|tes\s*doang|test\s*aja|coba\s*doang|gabut|iseng|wkwk+|haha+|hehe+|asdf|qwerty)\b/i
+];
+
+function runRuleBasedNLP(rawText, mode = 'ask') {
+  const text = (rawText || '').trim();
+
+  // 1. Cek panjang karakter minimal (naikkan Ask ke 45 karakter)
+  const minChars = mode === 'ask' ? 45 : 25;
+  if (text.length < minChars) {
+    return {
+      ok: false,
+      reason: `Teks terlalu pendek (${text.length}/${minChars} karakter). Uraikan masalah atau konsep yang ingin dibahas.`
+    };
+  }
+
+  // 2. Deteksi pengulangan karakter berlebihan
+  if (/(.)\1{4,}/i.test(text)) {
+    return { ok: false, reason: 'Terdeteksi pengulangan karakter tidak wajar (spam).' };
+  }
+
+  // 3. Cek pola anti-farming & spam sebelum analisis lebih lanjut
+  for (const rx of FARMING_PATTERNS) {
+    if (rx.test(text)) {
+      return {
+        ok: false,
+        reason: 'Pesan dicekal sistem Anti-Farming STOIC: dilarang meminta, menukar, atau memancing poin merit.'
+      };
+    }
+  }
+
+  // 4. Tokenisasi kata bersih
+  const tokens = text
+    .toLowerCase()
+    .replace(/[^a-z0-9\u00C0-\u024F\s]/gi, ' ')
+    .split(/\s+/)
+    .filter(w => w.length >= 2);
+
+  const minWords = mode === 'ask' ? 8 : 5;
+  if (tokens.length < minWords) {
+    return {
+      ok: false,
+      reason: `Minimal dibutuhkan ${minWords} kata agar konteks diskusi jelas dan tidak ambigu.`
+    };
+  }
+
+  // 5. Lexical Diversity / Type-Token Ratio (naikkan ke 0.72)
+  const uniqueTokens = new Set(tokens);
+  const ttr = uniqueTokens.size / tokens.length;
+  if (ttr < 0.72) {
+    return {
+      ok: false,
+      reason: 'Terdeteksi pengulangan kata berlebihan. Susun kalimat yang lebih padat dan informatif.'
+    };
+  }
+
+  // 6. Deteksi Gibberish / Keyboard Smash
+  const gibberishWords = tokens.filter(w =>
+    !/^\d+$/.test(w) &&
+    ((w.length >= 5 && !/[aiueoy]/i.test(w)) || /[bcdfghjklmnpqrstvwxyz]{5,}/i.test(w))
+  );
+  if (gibberishWords.length >= 1) {
+    return {
+      ok: false,
+      reason: `Kata "${gibberishWords[0]}" terdeteksi sebagai ketikan acak / tidak valid.`
+    };
+  }
+
+  // 7. Content-Word Density (kata bermakna di luar slang & stopwords harus >= 4 untuk Ask)
+  const contentWords = tokens.filter(w => !STOPWORDS_ID_EN.has(w) && w.length >= 3);
+  const minContent = mode === 'ask' ? 4 : 3;
+  if (contentWords.length < minContent) {
+    return {
+      ok: false,
+      reason: `Kalimat terlalu santai/kosong (hanya ${contentWords.length}/${minContent} kata kunci topik). Sertakan istilah mata pelajaran atau detail masalah.`
+    };
+  }
+
+  // 8. Khusus Mode ASK: wajib mengandung kata tanya eksplisit (bukan sekadar tanda "?")
+  if (mode === 'ask') {
+    if (!QUESTION_MARKERS.test(text)) {
+      return {
+        ok: false,
+        reason: 'Mode ASK wajib memuat kata tanya eksplisit (seperti Apa, Bagaimana, Mengapa, Jelaskan, Cara, Perbedaan).'
+      };
+    }
+  }
+
+  return { ok: true, score: Math.round(ttr * 100) };
+}
+  </script>
+  <script src="profile-linker.js"></script>
+</body>
+</html>

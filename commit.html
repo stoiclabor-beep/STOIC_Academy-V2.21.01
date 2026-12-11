@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>STOIC | Commit & Governance Console</title>
+  <link rel="icon" type="image/png" href="assets/media/stoic_ico.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #050505;
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      line-height: 1.55;
+    }
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 12vw 12vw;
+      pointer-events: none;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 18px 48px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      background: rgba(5,5,5,0.88);
+      backdrop-filter: blur(12px);
+    }
+    .brand-link {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: #fff;
+      font-size: 13px;
+      letter-spacing: 2px;
+      font-weight: 500;
+    }
+    .brand-link img { height: 26px; }
+    .nav-group { display: flex; gap: 10px; }
+    .pill-btn {
+      text-decoration: none;
+      color: rgba(255,255,255,0.72);
+      font-size: 12px;
+      padding: 7px 15px;
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 999px;
+      transition: 0.2s;
+    }
+    .pill-btn:hover { color: #fff; border-color: rgba(255,255,255,0.45); }
+
+    .container {
+      position: relative;
+      z-index: 5;
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 44px 24px 96px;
+    }
+    .page-head { margin-bottom: 28px; }
+    .eyebrow {
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #64748b;
+      margin-bottom: 8px;
+      display: block;
+    }
+    .page-head h1 {
+      font-size: clamp(1.9rem, 3.5vw, 2.6rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+    .page-head p { color: #94a3b8; font-size: 14px; }
+
+    .mode-tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+    .mode-tab {
+      padding: 10px 20px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.03);
+      color: #94a3b8;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .mode-tab.is-active {
+      background: #ffffff;
+      color: #050505;
+      border-color: #ffffff;
+      font-weight: 600;
+    }
+
+    .panel-card {
+      background: rgba(14, 15, 19, 0.88);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 16px;
+      padding: 28px;
+    }
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 680px) {
+      .form-grid-2 { grid-template-columns: 1fr; }
+      .topbar { padding: 16px 20px; }
+    }
+    .form-group { margin-bottom: 18px; position: relative; }
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-bottom: 7px;
+      font-weight: 500;
+    }
+    .form-group small {
+      display: block;
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 5px;
+    }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.14);
+      color: #fff;
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-family: inherit;
+    }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+      outline: none;
+      border-color: rgba(255,255,255,0.45);
+    }
+    select option { background: #0f1117; color: #fff; }
+
+    /* AUTOCOMPLETE DROPDOWN */
+    .autocomplete-box {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 4px);
+      background: #11131a;
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 12px;
+      max-height: 230px;
+      overflow-y: auto;
+      z-index: 40;
+      display: none;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.85);
+    }
+    .autocomplete-item {
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      font-size: 13px;
+    }
+    .autocomplete-item:hover { background: rgba(255,255,255,0.07); }
+    .badge-conn {
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.16);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+    .badge-stoic {
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    /* PARTICIPANT CHIPS */
+    .chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .member-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.16);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+    }
+    .member-chip button {
+      background: none;
+      border: none;
+      color: #fca5a5;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .submit-btn {
+      width: 100%;
+      background: #ffffff;
+      color: #050505;
+      border: none;
+      padding: 13px 20px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+    .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .leader-lock-banner {
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: #bae6fd;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      margin-bottom: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+
+  <header class="topbar">
+    <a href="home.html" class="brand-link">
+      <img src="assets/media/stoic_main_logo.png" alt="STOIC">
+      <span>STOIC COMMIT</span>
+    </a>
+    <div class="nav-group">
+      <a href="private-chat.html" class="pill-btn">Private DM</a>
+      <a href="public-forum.html" class="pill-btn">Forum</a>
+      <a href="home.html" class="pill-btn">Portal</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-head">
+      <span class="eyebrow">CONSORTIUM GOVERNANCE &amp; DEPLOYMENT</span>
+      <h1>Commit Project, Program &amp; Contingent</h1>
+      <p>Setiap inisiatif wajib memiliki Ketua terverifikasi melalui persetujuan DM berjenjang sebelum dipublikasikan.</p>
+    </div>
+
+    <div class="mode-tabs">
+      <button type="button" class="mode-tab is-active" data-mode="create">+ Commit Inisiatif Baru</button>
+      <button type="button" class="mode-tab" data-mode="update">✎ Update Inisiatif (Khusus Ketua)</button>
+    </div>
+
+    <!-- PANEL 1: CREATE NEW COMMIT -->
+    <section class="panel-card" id="createPanel">
+      <form id="commitCreateForm">
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="entryType">Klasifikasi Entri *</label>
+            <select id="entryType" required>
+              <option value="research">Project (Research &amp; Inquiry)</option>
+              <option value="program">Program (Fellowship / Extracurricular)</option>
+              <option value="contingent">Contingent (Delegation)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="entryDomain">Bidang / Track *</label>
+            <input type="text" id="entryDomain" placeholder="e.g. Applied Physics, AI Systems, Policy" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="entryTitle">Judul Project / Program / Contingent *</label>
+          <input type="text" id="entryTitle" placeholder="Masukkan judul resmi..." required>
+        </div>
+
+        <div class="form-group">
+          <label for="entrySummary">Deskripsi &amp; Tujuan Utama *</label>
+          <textarea id="entrySummary" rows="3" placeholder="Jelaskan ruang lingkup, target luaran, dan urgensi kegiatan..." required></textarea>
+        </div>
+
+        <!-- PILIH CALON KETUA (DARI ADD CONNECTION) -->
+        <div class="form-group">
+          <label for="leaderSelect">Calon Ketua Tim (Hanya dari Daftar Add Connection) *</label>
+          <select id="leaderSelect" required>
+            <option value="">Memuat daftar koneksi...</option>
+          </select>
+          <small>Calon ketua akan langsung menerima form persetujuan otomatis melalui Private DM.</small>
+        </div>
+
+        <!-- ENGINE PENCOCOKAN PARTICIPANTS -->
+        <div class="form-group">
+          <label for="participantSearch">Calon Participants (Ketik Nama untuk Pencocokan Akun STOIC)</label>
+          <input type="text" id="participantSearch" placeholder="Ketik nama anggota (tidak termasuk ketua)..." autocomplete="off">
+          <div class="autocomplete-box" id="participantDropdown"></div>
+          <div class="chips-wrap" id="selectedParticipantsWrap"></div>
+          <small>Menampilkan akun dari daftar koneksi maupun anggota STOIC terdaftar. Undangan diteruskan setelah Ketua menyetujui.</small>
+        </div>
+
+        <button type="submit" class="submit-btn" id="submitCommitBtn">Kirim Pencalonan Ketua via DM</button>
+      </form>
+    </section>
+
+    <!-- PANEL 2: UPDATE EXISTING (HANYA KETUA TERPILIH) -->
+    <section class="panel-card" id="updatePanel" style="display: none;">
+      <div class="leader-lock-banner">
+        <strong>Akses Terkunci pada Akun Ketua:</strong> Hanya akun Ketua yang telah disetujui untuk masing-masing Project, Program, atau Contingent yang dapat memilih dan memperbarui data di bawah ini.
+      </div>
+
+      <div class="form-group">
+        <label for="ledProjectSelect">Pilih Project / Program / Contingent yang Anda Pimpin *</label>
+        <select id="ledProjectSelect">
+          <option value="">Memuat daftar kepemimpinan Anda...</option>
+        </select>
+      </div>
+
+      <form id="commitUpdateForm" style="display: none;">
+        <div class="form-group">
+          <label for="updTitle">Judul *</label>
+          <input type="text" id="updTitle" required>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="updDomain">Bidang / Track *</label>
+            <input type="text" id="updDomain" required>
+          </div>
+          <div class="form-group">
+            <label for="updStatus">Status Progres *</label>
+            <select id="updStatus">
+              <option value="Active">Active / Ongoing</option>
+              <option value="Recruiting">Open Recruitment</option>
+              <option value="Completed">Completed</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="updSummary">Laporan Perkembangan / Deskripsi Terbaru *</label>
+          <textarea id="updSummary" rows="4" required></textarea>
+        </div>
+        <button type="submit" class="submit-btn" id="submitUpdateBtn">Simpan Perubahan Ketua</button>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const SUPABASE_URL = 'https://pkhvqhfjxthhrfdldrqq.supabase.co';
+      const SUPABASE_ANON_KEY = 'sb_publishable_GeUb7P-jm3HSKijAl36ZeA_rPb_c9mZ';
+      const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session || !session.user) {
+        alert('Silakan Sign In terlebih dahulu di halaman utama.');
+        window.location.replace('home.html');
+        return;
+      }
+      const me = session.user;
+
+      let allProfiles = [];
+      let connectedIds = new Set();
+      let selectedParticipants = []; // [{ id, full_name, stoic_id }]
+      let myLedProjects = [];
+
+      // Switch Tab Create / Update
+      document.querySelectorAll('.mode-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('is-active'));
+          tab.classList.add('is-active');
+          const isCreate = tab.dataset.mode === 'create';
+          document.getElementById('createPanel').style.display = isCreate ? 'block' : 'none';
+          document.getElementById('updatePanel').style.display = isCreate ? 'none' : 'block';
+        });
+      });
+
+      // Muat Profiles, Connections, dan Proyek yang dipimpin user ini
+      const [{ data: profiles }, { data: conns }, { data: ledRows }] = await Promise.all([
+        sb.from('profiles').select('id, full_name, stoic_id, institution').order('full_name', { ascending: true }),
+        sb.from('user_connections').select('*').eq('status', 'accepted').or(`requester_id.eq.${me.id},addressee_id.eq.${me.id}`),
+        sb.from('projects').select('*').eq('leader_id', me.id).eq('approval_stage', 'active').order('created_at', { ascending: false })
+      ]);
+
+      allProfiles = profiles || [];
+      myLedProjects = ledRows || [];
+
+      (conns || []).forEach(c => {
+        const peerId = c.requester_id === me.id ? c.addressee_id : c.requester_id;
+        connectedIds.add(peerId);
+      });
+
+      // Populate Dropdown Calon Ketua (hanya Add Connection + diri sendiri)
+      const leaderSelect = document.getElementById('leaderSelect');
+      const meProf = allProfiles.find(p => p.id === me.id);
+      const connectedProfiles = allProfiles.filter(p => connectedIds.has(p.id));
+
+      let leaderOptions = `<option value="">-- Pilih Calon Ketua Tim --</option>`;
+      if (meProf) {
+        leaderOptions += `<option value="${meProf.id}">${meProf.full_name} (Diri Sendiri • ${meProf.stoic_id || 'STOIC'})</option>`;
+      }
+      connectedProfiles.forEach(u => {
+        leaderOptions += `<option value="${u.id}">${u.full_name} (${u.stoic_id || 'Connected'})</option>`;
+      });
+      leaderSelect.innerHTML = leaderOptions;
+
+      // Jika calon ketua diganti, hapus otomatis dari daftar participant jika kebetulan sudah dipilih
+      leaderSelect.addEventListener('change', () => {
+        const chosenLeader = leaderSelect.value;
+        selectedParticipants = selectedParticipants.filter(p => p.id !== chosenLeader);
+        renderParticipantChips();
+      });
+
+      // Engine Pencocokan Participants (Autocomplete)
+      const searchInput = document.getElementById('participantSearch');
+      const dropdown = document.getElementById('participantDropdown');
+
+      function renderParticipantChips() {
+        const wrap = document.getElementById('selectedParticipantsWrap');
+        wrap.innerHTML = selectedParticipants.map(p => `
+          <span class="member-chip">
+            <span>${p.full_name} <small style="display:inline; color:#94a3b8;">(${p.stoic_id || 'STOIC'})</small></span>
+            <button type="button" data-rem-part="${p.id}">✕</button>
+          </span>
+        `).join('');
+
+        wrap.querySelectorAll('[data-rem-part]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            selectedParticipants = selectedParticipants.filter(item => item.id !== btn.dataset.remPart);
+            renderParticipantChips();
+          });
+        });
+      }
+
+      searchInput.addEventListener('input', () => {
+        const q = searchInput.value.toLowerCase().trim();
+        const chosenLeader = leaderSelect.value;
+
+        if (!q) {
+          dropdown.style.display = 'none';
+          return;
+        }
+
+        const matches = allProfiles.filter(u => {
+          if (u.id === me.id || u.id === chosenLeader) return false;
+          if (selectedParticipants.some(sp => sp.id === u.id)) return false;
+          const nameMatch = (u.full_name || '').toLowerCase().includes(q);
+          const idMatch = (u.stoic_id || '').toLowerCase().includes(q);
+          return nameMatch || idMatch;
+        }).slice(0, 8);
+
+        if (!matches.length) {
+          dropdown.innerHTML = `<div style="padding:10px 14px; font-size:12px; color:#64748b;">Tidak ditemukan akun STOIC yang cocok.</div>`;
+          dropdown.style.display = 'block';
+          return;
+        }
+
+        dropdown.innerHTML = matches.map(u => {
+          const isConn = connectedIds.has(u.id);
+          return `
+            <div class="autocomplete-item" data-pick-id="${u.id}">
+              <div>
+                <strong>${u.full_name}</strong>
+                <div style="font-size:11px; color:#64748b;">${u.stoic_id || '-'} • ${u.institution || 'Member'}</div>
+              </div>
+              <span class="${isConn ? 'badge-conn' : 'badge-stoic'}">${isConn ? 'Connected' : 'STOIC Account'}</span>
+            </div>
+          `;
+        }).join('');
+        dropdown.style.display = 'block';
+
+        dropdown.querySelectorAll('[data-pick-id]').forEach(row => {
+          row.addEventListener('click', () => {
+            const picked = allProfiles.find(u => u.id === row.dataset.pickId);
+            if (picked && !selectedParticipants.some(sp => sp.id === picked.id)) {
+              selectedParticipants.push(picked);
+              renderParticipantChips();
+            }
+            searchInput.value = '';
+            dropdown.style.display = 'none';
+          });
+        });
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#participantSearch') && !e.target.closest('#participantDropdown')) {
+          dropdown.style.display = 'none';
+        }
+      });
+
+      // SUBMIT CREATE COMMIT -> INPROCESS QUEUE + AUTO-DM SERENTAK KE KETUA & PENELITI
+      document.getElementById('commitCreateForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('submitCommitBtn');
+        const entryType = document.getElementById('entryType').value;
+        const domain = document.getElementById('entryDomain').value.trim();
+        const title = document.getElementById('entryTitle').value.trim();
+        const summary = document.getElementById('entrySummary').value.trim();
+        const candidateLeaderId = leaderSelect.value;
+
+        if (!candidateLeaderId) {
+          alert('Wajib memilih calon ketua tim.');
+          return;
+        }
+
+        const candidateLeader = allProfiles.find(p => p.id === candidateLeaderId);
+        const leaderDisplayName = candidateLeader?.full_name || meProf?.full_name || 'Candidate Leader';
+        const myFullName = meProf?.full_name || me.email.split('@')[0];
+        const typeLabel = entryType === 'research' ? 'Project' : entryType === 'program' ? 'Program' : 'Contingent';
+        const commitTargetType = entryType === 'research' ? 'project' : entryType;
+
+        btn.disabled = true;
+        btn.textContent = 'Mengirim Antrean & Auto-DM...';
+
+        try {
+          const isSelfLeader = candidateLeaderId === me.id;
+          const otherMembers = selectedParticipants.filter(p => p.id && p.id !== me.id && p.id !== candidateLeaderId);
+          const needsApproval = !isSelfLeader || otherMembers.length > 0;
+
+          // 1. Buat draft record di tabel projects (In Queue)
+          const { data: proj, error: projErr } = await sb
+            .from('projects')
+            .insert({
+              title,
+              domain,
+              summary,
+              entry_type: entryType,
+              status: needsApproval ? 'In Queue' : 'Active',
+              approval_stage: needsApproval ? 'inprocess' : 'discussed',
+              creator_id: me.id,
+              candidate_leader_id: candidateLeaderId,
+              candidate_leader_name: leaderDisplayName,
+              ...(isSelfLeader && {
+                leader_id: me.id,
+                leader_name: myFullName
+              })
+            })
+            .select()
+            .single();
+
+          if (projErr) throw new Error('Gagal membuat draft project: ' + projErr.message);
+
+          // 2. Masukkan ke antrean Admin Panel (project_commits) dengan status 'inprocess'
+          const { error: commitErr } = await sb
+            .from('project_commits')
+            .insert({
+              project_id: proj.id,
+              linked_project_id: proj.id,
+              target_type: commitTargetType,
+              action_mode: 'new',
+              project_title: title,
+              submitted_by: me.email,
+              commit_message: summary,
+              reason: summary,
+              proposed_changes: {
+                title,
+                entry_type: commitTargetType,
+                tag: domain.toUpperCase(),
+                readme_summary: summary,
+                candidate_leader_id: candidateLeaderId,
+                candidate_leader_name: leaderDisplayName,
+                participants: otherMembers.map(m => ({ id: m.id, full_name: m.full_name }))
+              },
+              status: needsApproval ? 'inprocess' : 'discussed'
+            });
+
+          if (commitErr) throw new Error('Gagal mencatat commit inprocess: ' + commitErr.message);
+
+          // 3. Jika pengaju = ketua sendiri, masukkan ke project_members
+          if (isSelfLeader) {
+            await sb.from('project_members').upsert({
+              project_id: proj.id,
+              user_id: me.id,
+              member_role: 'leader'
+            }, { onConflict: 'project_id,user_id' });
+          } else {
+            // Kirim undangan & Auto-DM ke Calon Ketua
+            const { data: leaderInv, error: lInvErr } = await sb
+              .from('project_invitations')
+              .insert({
+                project_id: proj.id,
+                user_id: candidateLeaderId,
+                invited_by: me.id,
+                direction: 'invite',
+                proposed_role: 'leader',
+                status: 'pending'
+              })
+              .select()
+              .single();
+
+            if (lInvErr) throw new Error('Gagal insert undangan ketua: ' + lInvErr.message);
+
+            const { error: dmLeadErr } = await sb.from('direct_messages').insert({
+              sender_id: me.id,
+              receiver_id: candidateLeaderId,
+              body: `[GOV_LEADER_NOM|PROJ:${proj.id}|INV:${leaderInv.id}|TYPE:${typeLabel}|TITLE:${title}|FROM:${myFullName}]\n${myFullName} mencalonkan Anda sebagai Ketua untuk ${typeLabel} "${title}". Apakah Anda setuju?`
+            });
+
+            if (dmLeadErr) throw new Error('Gagal kirim Auto-DM ke Calon Ketua: ' + dmLeadErr.message);
+          }
+
+          // 4. Kirim undangan & Auto-DM serentak ke semua Calon Peneliti
+          for (const member of otherMembers) {
+            const { data: memInv, error: mInvErr } = await sb
+              .from('project_invitations')
+              .insert({
+                project_id: proj.id,
+                user_id: member.id,
+                invited_by: me.id,
+                direction: 'invite',
+                proposed_role: 'member',
+                status: 'pending'
+              })
+              .select()
+              .single();
+
+            if (mInvErr) throw new Error(`Gagal insert undangan ${member.full_name}: ` + mInvErr.message);
+
+            const { error: dmMemErr } = await sb.from('direct_messages').insert({
+              sender_id: me.id,
+              receiver_id: member.id,
+              body: `[GOV_MEMBER_INVITE|PROJ:${proj.id}|INV:${memInv.id}|TYPE:${typeLabel}|TITLE:${title}|LEADER:${leaderDisplayName}]\n${myFullName} mengundang Anda sebagai Peneliti di ${typeLabel} "${title}" (Calon Ketua: ${leaderDisplayName}). Setuju bergabung?`
+            });
+
+            if (dmMemErr) throw new Error(`Gagal kirim Auto-DM ke ${member.full_name}: ` + dmMemErr.message);
+          }
+
+          alert(needsApproval
+            ? `Berhasil! Inisiatif masuk antrean In Queue (status commit: inprocess) & Auto-DM terkirim ke ${!isSelfLeader ? leaderDisplayName : ''}${!isSelfLeader && otherMembers.length ? ' serta ' : ''}${otherMembers.length ? otherMembers.length + ' calon peneliti' : ''}.`
+            : 'Inisiatif berhasil dibuat dan siap di-ACC di Admin Panel (status: discussed)!'
+          );
+          window.location.href = 'private-chat.html';
+        } catch (err) {
+          alert(err.message || err);
+          btn.disabled = false;
+          btn.textContent = 'Kirim Pencalonan Ketua via DM';
+        }
+      });
+      
+      // Populate Mode Update (Hanya Ketua yang sudah disetujui)
+      const ledSelect = document.getElementById('ledProjectSelect');
+      const updateForm = document.getElementById('commitUpdateForm');
+
+      if (!myLedProjects.length) {
+        ledSelect.innerHTML = `<option value="">Anda belum menjadi Ketua aktif di Project/Program/Contingent manapun</option>`;
+      } else {
+        ledSelect.innerHTML = `<option value="">-- Pilih Inisiatif yang Anda Pimpin --</option>` +
+          myLedProjects.map(p => `<option value="${p.id}">[${(p.entry_type || 'project').toUpperCase()}] ${p.title}</option>`).join('');
+      }
+
+      ledSelect.addEventListener('change', () => {
+        const chosen = myLedProjects.find(p => p.id === ledSelect.value);
+        if (!chosen) {
+          updateForm.style.display = 'none';
+          return;
+        }
+        document.getElementById('updTitle').value = chosen.title || '';
+        document.getElementById('updDomain').value = chosen.domain || '';
+        document.getElementById('updStatus').value = chosen.status || 'Active';
+        document.getElementById('updSummary').value = chosen.summary || '';
+        updateForm.style.display = 'block';
+      });
+
+      updateForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const projId = ledSelect.value;
+        if (!projId) return;
+
+        const btn = document.getElementById('submitUpdateBtn');
+        btn.disabled = true;
+        btn.textContent = 'Menyimpan...';
+
+        const { error } = await sb
+          .from('projects')
+          .update({
+            title: document.getElementById('updTitle').value.trim(),
+            domain: document.getElementById('updDomain').value.trim(),
+            status: document.getElementById('updStatus').value,
+            summary: document.getElementById('updSummary').value.trim()
+          })
+          .eq('id', projId)
+          .eq('leader_id', me.id); // Kunci keamanan ganda
+
+        btn.disabled = false;
+        btn.textContent = 'Simpan Perubahan Ketua';
+
+        if (error) {
+          alert('Gagal update: ' + error.message);
+        } else {
+          alert('Data berhasil diperbarui oleh Ketua Tim!');
+        }
+      });
+    });
+  </script>
+</body>
+</html>

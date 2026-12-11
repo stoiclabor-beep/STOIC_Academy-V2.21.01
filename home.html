@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>STOIC | Home</title>
+
+  <link rel="icon" type="image/png" href="assets/media/stoic_ico.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=Playfair+Display:ital,wght@0,400;1,400;1,500&display=swap" rel="stylesheet">
+
+  <!-- Supabase JS SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="home.css">
+</head>
+<body>
+
+  <!-- LAYAR SPOTLIGHT & BACKGROUND GRID (Tetap Fixed di Belakang) -->
+  <div class="spotlight" id="spotlight"></div>
+  <div class="bg-grid"></div>
+
+  <!-- WRAPPER UTAMA UNTUK SCROLL SNAP -->
+  <div class="scroll-container" id="scrollContainer">
+
+    <!-- ==================== PAGE 1: HERO SECTION ==================== -->
+    <section class="page-section hero-section" id="home">
+      <div class="hero-video-container" id="heroImage">
+        <video autoplay loop muted playsinline class="hero-video">
+          <source src="assets/media/stoic_main_vid.mp4" type="video/mp4">
+        </video>
+      </div>
+
+      <nav class="navbar">
+        <div class="logo">
+          <img src="assets/media/stoic_main_logo.png" alt="Logo STOIC" class="logo-img">
+        </div>
+        
+        <div class="nav-links">
+          <p class="quote-literature">
+            <i>Express your ideas by actions, Shape the future with your innovations</i>
+          </p>
+        </div>
+
+        <div class="nav-actions" style="display: flex; align-items: center; gap: 10px;">
+          <a href="#" class="sign-in" id="navAuthBtn">Sign in</a>
+          <a href="dashboard.html" id="navDashboardBtn" class="btn-deploy" style="display: none;">Dashboard</a>
+          <a href="publications.html" class="btn-deploy">Archive</a>
+          <a href="financial-reports.html" id="navFinBtn" class="btn-deploy" style="display: none; background: #059669; color: #ffffff; border-color: #059669;">Financial Reports</a>
+          <a href="pic-panel.html" id="navPicBtn" class="btn-deploy" style="display: none; background: #2563eb; color: #ffffff; border-color: #2563eb;">PIC Panel</a>
+          <a href="admin.html" id="navAdminBtn" class="btn-deploy" style="display: none; background: #ef4444; color: #ffffff; border-color: #ef4444;">Admin Panel</a>
+          <a href="https://saweria.co/STOICLaboratory" class="btn-deploy">Support Us!</a>
+        </div>
+      </nav>
+
+      <main class="hero-content">
+        <div class="sub-headline">
+          <span class="line"></span>
+          Student's Chamber to Grow Together 
+        </div>
+        
+        <h1 class="main-title">
+          Student<br>
+          Invention &amp; Inquiry<br>
+          Consortium
+        </h1>
+
+        <div class="stats-container">
+          <div class="stat-item">
+            <div class="stat-value">Once</div>
+            <div class="stat-label">Contingent delegates</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value">On Going</div>
+            <div class="stat-label">Extracurricular provision</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value">1</div>
+            <div class="stat-label">Affiliated Research Schools</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value">Once</div>
+            <div class="stat-label">Community program execution</div>
+          </div>
+        </div>
+      </main>
+
+      <!-- Indikator Scroll ke Bawah -->
+      <a href="#directory" class="scroll-indicator">
+        <span>Explore Directory</span>
+        <div class="scroll-line"></div>
+      </a>
+    </section>
+
+    <!-- ==================== PAGE 2: CORPORATE NAVIGATION PAGE ==================== -->
+    <section class="page-section nav-directory-section" id="directory">
+      
+      <!-- CANVAS PARTIKEL FLOW, KUNANG-KUNANG, & ENERGI PECAHAN KARTU -->
+      <canvas id="particleCanvas"></canvas>
+
+      <!-- VIDEO PREVIEW DINAMIS -->
+      <div class="nav-video-preview from-right" id="navVideoPreview">
+        <video id="navPreviewVid" autoplay loop muted playsinline>
+          <source src="assets/media/stoic_main_vid.mp4" type="video/mp4">
+        </video>
+      </div>
+
+      <div class="directory-wrapper" id="directoryWrapper">
+        
+        <!-- Header Corporate -->
+        <header class="directory-header reveal-item" id="directoryHeader">
+          <div class="header-content-box" id="headerContentBox">
+            <div class="dir-tag">
+              <span class="line"></span>
+              <span id="dirSubTag">INSTITUTIONAL DIRECTORY &amp; INDEX</span>
+            </div>
+            
+            <!-- Wrapper untuk animasi Swipe Judul -->
+            <div class="title-swipe-viewport">
+              <h2 class="dir-title-current" id="dirTitleCurrent">Consortium<br>Architecture</h2>
+              <h2 class="dir-title-next" id="dirTitleNext"></h2>
+            </div>
+          </div>
+        </header>
+
+        <!-- Grid Navigasi Corporate -->
+        <div class="corporate-grid" id="corporateGrid">
+          
+          <a href="division.html?page=about" class="corp-card reveal-item" style="--delay: 0.1s" data-index="0" data-title="About &amp; Governance" data-tag="CORPORATE PROFILE" data-video="assets/media/stoic_main_vid.mp4">
+            <div class="card-bg-photo" style="background-image: url('assets/media/photo_about.jpg');"></div>
+            <div class="card-top">
+              <span class="card-num">01</span>
+              <span class="card-arrow">↗</span>
+            </div>
+            <div class="card-body">
+              <h3>About &amp; Governance</h3>
+              <p>Institutional charter, board of directors, organizational structure, and strategic vision.</p>
+            </div>
+            <div class="card-footer">CORPORATE PROFILE</div>
+          </a>
+
+          <a href="division.html?page=research" class="corp-card reveal-item" style="--delay: 0.2s" data-index="1" data-title="Research &amp; Inquiry" data-tag="ACADEMIC DIVISION" data-video="assets/media/stoic_main_vid.mp4">
+            <div class="card-bg-photo" style="background-image: url('assets/media/photo_research.jpg');"></div>
+            <div class="card-top">
+              <span class="card-num">02</span>
+              <span class="card-arrow">↗</span>
+            </div>
+            <div class="card-body">
+              <h3>Research &amp; Inquiry</h3>
+              <p>Published papers, ongoing scientific tracks, laboratory partnerships, and innovation grants.</p>
+            </div>
+            <div class="card-footer">ACADEMIC DIVISION</div>
+          </a>
+
+          <a href="division.html?page=programs" class="corp-card reveal-item" style="--delay: 0.3s" data-index="2" data-title="Contingents &amp; Programs" data-tag="OPERATIONS" data-video="assets/media/stoic_main_vid.mp4">
+            <div class="card-bg-photo" style="background-image: url('assets/media/photo_programs.jpg');"></div>
+            <div class="card-top">
+              <span class="card-num">03</span>
+              <span class="card-arrow">↗</span>
+            </div>
+            <div class="card-body">
+              <h3>Contingents &amp; Programs</h3>
+              <p>National and international delegation roadmaps, extracurricular modules, and fellowships.</p>
+            </div>
+            <div class="card-footer">OPERATIONS</div>
+          </a>
+
+          <a href="division.html?page=network" class="corp-card reveal-item" style="--delay: 0.4s" data-index="3" data-title="Affiliated Network" data-tag="ECOSYSTEM" data-video="assets/media/stoic_main_vid.mp4">
+            <div class="card-bg-photo" style="background-image: url('assets/media/photo_network.jpg');"></div>
+            <div class="card-top">
+              <span class="card-num">04</span>
+              <span class="card-arrow">↗</span>
+            </div>
+            <div class="card-body">
+              <h3>Affiliated Network</h3>
+              <p>Partner research schools, academic alliances, corporate sponsors, and community hubs.</p>
+            </div>
+            <div class="card-footer">ECOSYSTEM</div>
+          </a>
+
+          <a href="forum.html" class="corp-card reveal-item" style="--delay: 0.5s" data-index="4" data-title="Peer Forum &amp; Discourse" data-tag="COMMUNITY DISCOURSE" data-video="assets/media/stoic_main_vid.mp4">
+            <div class="card-bg-photo" style="background-image: url('assets/media/photo_network.jpg');"></div>
+            <div class="card-top">
+              <span class="card-num">05</span>
+              <span class="card-arrow">↗</span>
+            </div>
+            <div class="card-body">
+              <h3>Peer Forum &amp; Discourse</h3>
+              <p>Open scientific debates, methodology critiques, project collaboration calls, and consortium Q&amp;A.</p>
+            </div>
+            <div class="card-footer">COMMUNITY DISCOURSE</div>
+          </a>
+
+        </div>
+
+        <!-- Footer Bar -->
+        <!-- ==================== CONSORTIUM FOOTER ==================== -->
+        <footer class="stoic-footer reveal-item" id="directoryFooter" style="--delay: 0.45s">
+          <div class="stoic-footer-brand">
+            <img src="assets/media/stoic_main_logo.png" alt="STOIC Logo">
+            <span>STOIC CONSORTIUM</span>
+          </div>
+
+          <div class="stoic-footer-grid">
+            <!-- Kolom 1: Portal & Access -->
+            <div class="footer-col">
+              <span class="footer-col-title">Portal</span>
+              <a href="#home" class="footer-link">Home</a>
+              <a href="#directory" class="footer-link">Architecture Index</a>
+              <a href="dashboard.html" class="footer-link">Member Workspace</a>
+              <a href="publications.html" class="footer-link">Open Archive</a>
+              <a href="admin.html" class="footer-link">Council Command</a>
+            </div>
+
+            <!-- Kolom 2: Divisions -->
+            <div class="footer-col">
+              <span class="footer-col-title">Divisions</span>
+              <a href="division.html?page=about" class="footer-link">About &amp; Governance</a>
+              <a href="division.html?page=research" class="footer-link">Research &amp; Inquiry</a>
+              <a href="division.html?page=programs" class="footer-link">Contingents &amp; Programs</a>
+              <a href="division.html?page=network" class="footer-link">Affiliated Network</a>
+            </div>
+
+            <!-- Kolom 3: Research Tracks -->
+            <div class="footer-col">
+              <span class="footer-col-title">Research</span>
+              <a href="current-project.html" class="footer-link">Current Projects</a>
+              <a href="paper-repository.html" class="footer-link">Paper Repository</a>
+              <a href="published-articles.html" class="footer-link">News &amp; Articles</a>
+              <a href="publications.html" class="footer-link">Policy Briefs</a>
+            </div>
+
+            <!-- Kolom 4: Ecosystem -->
+            <div class="footer-col">
+              <span class="footer-col-title">Ecosystem</span>
+              <a href="school_affiliation.html?group=partner-schools" class="footer-link">Partner Schools</a>
+              <a href="school_affiliation.html?group=student-chapters" class="footer-link">Student Chapters</a>
+              <a href="company_affiliation.html?group=research-grants" class="footer-link">Research Grants</a>
+              <a href="company_affiliation.html?group=corp-sponsors" class="footer-link">Corporate Sponsors</a>
+            </div>
+
+            <!-- Kolom 5: Explore & Support -->
+            <div class="footer-col">
+              <span class="footer-col-title">Media</span>
+              <a href="https://instagram.com/stoic.consortium" target="_blank" rel="noopener" class="footer-link">Instagram</a>
+              <a href="https://youtube.com/@stoicconsortium" target="_blank" rel="noopener" class="footer-link">YouTube</a>
+              <a href="forum.html" class="footer-link">Forum</a>
+              <a href="https://wa.me/6281234567890" target="_blank" rel="noopener" class="footer-link">Contact Person</a>
+              <a href="mailto:stoic.consortium@gmail.com" class="footer-link">Gmail</a>
+              <a href="#" class="footer-link" id="footerSupportLink">Support Us!</a>
+            </div>
+          </div>
+
+          <div class="stoic-footer-bottom">
+            <div class="footer-legal-links">
+              <a href="division.html?page=about" class="footer-link">Institutional Charter</a>
+              <a href="company_affiliation.html?group=ethics-board" class="footer-link">Code of Inquiry</a>
+              <a href="division.html?page=network" class="footer-link">Affiliated Chapters</a>
+              <a href="publications.html" class="footer-link">Open Access Policy</a>
+            </div>
+
+            <div class="footer-copyright">
+              © 2026 STOIC — Student Invention &amp; Inquiry Consortium. All Rights Reserved.
+            </div>
+          </div>
+        </footer>
+
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== MODAL AUTENTIKASI & PROFIL (SUPABASE) ==================== -->
+  <div class="stoic-auth-overlay" id="stoicAuthOverlay" aria-hidden="true">
+    <div class="stoic-auth-modal">
+      <button type="button" class="auth-close-btn" id="authCloseBtn" aria-label="Close">✕</button>
+
+      <!-- VIEW 1: FORM LOGIN & REGISTER -->
+      <div id="authFormsView">
+        <div class="auth-header">
+          <span class="auth-badge">STOIC CREDENTIAL PORTAL</span>
+          <h3 id="authModalTitle">Institutional Sign In</h3>
+          <p>Access member workspace, meritocracy tracking, and consortium discourse.</p>
+        </div>
+
+        <div class="auth-tabs">
+          <button type="button" class="auth-tab is-active" data-tab="signin">Sign In</button>
+          <button type="button" class="auth-tab" data-tab="signup">Create Account</button>
+        </div>
+
+        <div class="auth-feedback" id="authFeedback"></div>
+
+        <!-- Form Sign In -->
+        <form id="signInForm" class="auth-form">
+          <div class="auth-field">
+            <label for="loginEmail">Email Address</label>
+            <input type="email" id="loginEmail" placeholder="name@school.edu" required />
+          </div>
+          <div class="auth-field">
+            <label for="loginPassword">Password</label>
+            <input type="password" id="loginPassword" placeholder="••••••••" required />
+          </div>
+          <div style="display: flex; justify-content: flex-end; margin-top: -4px;">
+            <button type="button" id="forgotPasswordTrigger" style="background: none; border: none; color: #93c5fd; font-size: 12px; cursor: pointer; padding: 0;">
+              Forgot password?
+            </button>
+          </div>
+          <button type="submit" class="auth-submit-btn" id="loginSubmitBtn">Sign In to Consortium</button>
+        </form>
+        <!-- FORM 1: KIRIM LINK RESET PASSWORD -->
+        <form id="forgotPasswordForm" style="display: none; flex-direction: column; gap: 14px;">
+          <p style="font-size: 13px; color: #94a3b8; line-height: 1.5;">
+            Masukkan email institusi yang terdaftar. Tautan pemulihan kata sandi akan dikirim ke inbox Anda.
+          </p>
+          <div class="form-group">
+            <label for="resetEmailInput">Registered Email</label>
+            <input type="email" id="resetEmailInput" placeholder="nama@school.edu" required>
+          </div>
+          <button type="submit" class="primary-btn" id="sendResetLinkBtn">Send Recovery Link</button>
+          <button type="button" id="backToSignInBtn" style="background: none; border: none; color: #94a3b8; font-size: 12.5px; cursor: pointer;">
+            ← Back to Sign In
+          </button>
+        </form>
+
+        <!-- FORM 2: SET PASSWORD BARU (MUNCUL DARI LINK EMAIL) -->
+        <form id="updateNewPasswordForm" style="display: none; flex-direction: column; gap: 14px;">
+          <p style="font-size: 13px; color: #86efac; line-height: 1.5;">
+            Sesi pemulihan terverifikasi. Masukkan kata sandi baru Anda di bawah ini.
+          </p>
+          <div class="form-group">
+            <label for="newRecoveredPassword">New Password (Min. 6 Karakter)</label>
+            <input type="password" id="newRecoveredPassword" minlength="6" placeholder="••••••••" required>
+          </div>
+          <button type="submit" class="primary-btn" id="saveNewPasswordBtn">Update Password &amp; Sign In</button>
+        </form>
+
+        <!-- Form Register (6 Klasifikasi + Kode Verifikasi + Upload PDF) -->
+        <form id="signUpForm" class="auth-form" style="display: none;">
+          <div class="auth-field">
+            <label for="regName">Full Name</label>
+            <input type="text" id="regName" placeholder="e.g. Rafi Pratama" required />
+          </div>
+          <div class="auth-field">
+            <label for="regInstitution">School / Affiliated Institution</label>
+            <input type="text" id="regInstitution" placeholder="e.g. SMA Negeri 1 / Research Lab" required />
+          </div>
+          <div class="auth-field">
+            <label for="regTrack">Consortium Classification</label>
+            <select id="regTrack">
+              <option value="guest">Guest (Public Observer — No Code Required)</option>
+              <option value="member">Member (Requires Member Code + LoA/Invitation PDF)</option>
+              <option value="teacher">Teacher (Mentor — Requires Mentor Code)</option>
+              <option value="affiliation">Affiliation (Partner/Sponsor — Requires Access Code + Special Card PDF)</option>
+              <option value="administrator">Administrator (Requires Mandate Key + Assignment Letter PDF)</option>
+              <option value="council">Council (Requires Masterkey)</option>
+            </select>
+          </div>
+
+          <!-- Kolom Region Khusus Administrator -->
+          <div class="auth-field" id="picRegionField" style="display: none;">
+            <label for="regPicRegion">PIC Region *</label>
+            <select id="regPicRegion">
+              <option value="Bogor">Bogor</option>
+              <option value="Sukabumi">Sukabumi</option>
+            </select>
+          </div>
+
+          <!-- Kolom Company Name Khusus Affiliation -->
+          <div class="auth-field" id="affCompanyField" style="display: none;">
+            <label for="regAffCompany">Company Name (Perusahaan Terdaftar) *</label>
+            <select id="regAffCompany">
+              <option value="">-- Pilih Perusahaan Terdaftar --</option>
+            </select>
+          </div>
+
+          <!-- Kolom Upload PDF Dinamis (Terpisah di luar picRegionField) -->
+          <div class="auth-field" id="verificationDocField" style="display: none;">
+            <label for="regVerificationDoc" id="verificationDocLabel">Supporting Document (PDF)</label>
+            <input type="file" id="regVerificationDoc" accept=".pdf,application/pdf" />
+          </div>
+
+          <div class="auth-field">
+            <label for="regEmail">Email Address</label>
+            <input type="email" id="regEmail" placeholder="name@school.edu" required />
+          </div>
+          <div class="auth-field">
+            <label for="regPassword">Password (min. 6 characters)</label>
+            <input type="password" id="regPassword" minlength="6" placeholder="Create a secure password" required />
+          </div>
+          <button type="submit" class="auth-submit-btn" id="regSubmitBtn">Register &amp; Issue ID Card</button>
+        </form>
+      </div>
+
+      <!-- VIEW 2: STOIC DIGITAL ID CARD (JIKA SUDAH LOGIN) -->
+      <div id="authProfileView" style="display: none;">
+        <div class="auth-header" style="margin-bottom: 14px;">
+          <span class="auth-badge" id="idCardClassificationBadge">STOIC CREDENTIAL • MEMBER</span>
+          <h3 id="profileDisplayName" style="margin-bottom: 2px;">Member Name</h3>
+          <p id="profileDisplayEmail">member@email.com</p>
+        </div>
+
+        <div style="background: linear-gradient(145deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02)); border: 1px solid rgba(255,255,255,0.2); border-radius: 14px; padding: 18px; margin-bottom: 16px; position: relative; overflow: hidden;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+            <span style="font-size: 10px; letter-spacing: 2px; color: rgba(255,255,255,0.55);">STOIC IDENTITY CARD</span>
+            <strong id="profileIdNumber" style="font-family: monospace; font-size: 12px; color: #ffffff; background: rgba(255,255,255,0.1); padding: 3px 8px; border-radius: 6px;">MEM-000000</strong>
+          </div>
+
+          <div class="profile-meta-row" style="margin-bottom: 8px;">
+            <span>Classification</span>
+            <strong id="profileDisplayTrack" style="text-transform: uppercase; letter-spacing: 0.8px;">MEMBER</strong>
+          </div>
+          <div class="profile-meta-row" style="margin-bottom: 8px;">
+            <span>Institution</span>
+            <strong id="profileDisplayInst">-</strong>
+          </div>
+          <div class="profile-meta-row" style="padding-top: 10px; border-top: 1px dashed rgba(255,255,255,0.15);">
+            <span>Community Merit</span>
+            <strong id="profileMeritPoints" style="color: #fcd34d; font-size: 14px;">0 PTS</strong>
+          </div>
+        </div>
+        <!-- KOTAK AKTIVASI KODE VERIFIKASI (MUNCUL JIKA STATUS MASIH PENDING / GUEST) -->
+        <div id="pendingRedeemBox" style="display: none; background: rgba(252, 211, 77, 0.08); border: 1px solid rgba(252, 211, 77, 0.35); border-radius: 12px; padding: 14px; margin-bottom: 14px;">
+          <strong style="display: block; font-size: 12px; color: #fcd34d; margin-bottom: 4px;" id="pendingRedeemTitle">Pending Verification</strong>
+          <p style="font-size: 11.5px; color: #cbd5e1; margin-bottom: 10px;">Masukkan kode verifikasi yang dikirim Council Admin setelah dokumen Anda ditinjau.</p>
+          <form id="redeemCodeForm" style="display: flex; gap: 8px;">
+            <input type="text" id="redeemCodeInput" placeholder="Masukkan Kode / Key..." required style="flex: 1; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: #07080b; color: #fff; font-size: 12.5px;" />
+            <button type="submit" id="redeemCodeBtn" style="padding: 8px 14px; border-radius: 8px; border: none; background: #fcd34d; color: #050505; font-weight: 600; font-size: 12px; cursor: pointer;">Activate</button>
+          </form>
+          <div id="redeemFeedback" style="font-size: 11.5px; margin-top: 6px;"></div>
+        </div>
+        <button type="button" class="auth-signout-btn" id="signOutBtn">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="home.js"></script>
+  <script>
+  // =========================================================================
+// NOTIFICATION BELL DI NAVBAR HOME.HTML (HANYA MUNCUL SAAT SUDAH LOGIN)
+// =========================================================================
+(async function initHomeNotificationBell() {
+  const client = window.supabase.createClient(
+    'https://pkhvqhfjxthhrfdldrqq.supabase.co',
+    'sb_publishable_GeUb7P-jm3HSKijAl36ZeA_rPb_c9mZ'
+  );
+
+  let realtimeChannel = null;
+
+  function removeBell() {
+    const existing = document.getElementById('homeNotifBellWrap');
+    if (existing) existing.remove();
+    if (realtimeChannel) {
+      client.removeChannel(realtimeChannel);
+      realtimeChannel = null;
+    }
+  }
+
+  async function renderBellForSession(session) {
+    // 1. Jika belum login / sudah logout, pastikan lonceng hilang total
+    if (!session || !session.user) {
+      removeBell();
+      return;
+    }
+
+    // Cegah duplikasi jika lonceng sudah terpasang
+    if (document.getElementById('homeNotifBellWrap')) return;
+
+    const uid = session.user.id;
+    const bellWrap = document.createElement('div');
+    bellWrap.id = 'homeNotifBellWrap';
+    bellWrap.style.cssText = 'position:relative; display:inline-flex; align-items:center; margin-right:8px; z-index:9999;';
+    bellWrap.innerHTML = `
+      <button type="button" id="homeNotifBellBtn" title="Notifications" style="position:relative; background:rgba(15,23,42,0.75); backdrop-filter:blur(8px); border:1px solid rgba(255,255,255,0.22); color:#fff; width:38px; height:38px; border-radius:999px; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:15px;">
+        🔔
+        <span id="homeNotifBadge" style="display:none; position:absolute; top:-4px; right:-4px; background:#ef4444; color:#fff; font-size:10px; font-weight:700; min-width:18px; height:18px; border-radius:999px; align-items:center; justify-content:center; padding:0 4px;">0</span>
+      </button>
+      <div id="homeNotifDropdown" style="display:none; position:absolute; right:0; top:46px; width:320px; max-height:380px; overflow-y:auto; background:#0b0d13; border:1px solid rgba(255,255,255,0.18); border-radius:14px; padding:12px; box-shadow:0 18px 40px rgba(0,0,0,0.85); text-align:left;">
+        <div style="font-size:11.5px; font-weight:600; color:#93c5fd; margin-bottom:8px; padding-bottom:6px; border-bottom:1px solid rgba(255,255,255,0.1);">NOTIFICATIONS</div>
+        <div id="homeNotifList" style="display:flex; flex-direction:column; gap:8px; font-size:12.5px; color:#cbd5e1;">Memuat...</div>
+      </div>
+    `;
+
+    // Sisipkan hanya jika tombol Dashboard sudah muncul (tanda user sudah login di navbar)
+    const dashLink = Array.from(document.querySelectorAll('a, button')).find(el => el.textContent.trim() === 'Dashboard');
+    if (dashLink && dashLink.parentElement) {
+      dashLink.parentElement.insertBefore(bellWrap, dashLink.parentElement.firstChild);
+    } else {
+      bellWrap.style.cssText = 'position:fixed; top:18px; right:24px; z-index:9999;';
+      document.body.appendChild(bellWrap);
+    }
+
+    const bellBtn = document.getElementById('homeNotifBellBtn');
+    const badgeEl = document.getElementById('homeNotifBadge');
+    const dropEl = document.getElementById('homeNotifDropdown');
+    const listEl = document.getElementById('homeNotifList');
+
+    bellBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      dropEl.style.display = dropEl.style.display === 'none' ? 'block' : 'none';
+    });
+    document.addEventListener('click', (e) => {
+      if (!bellWrap.contains(e.target)) dropEl.style.display = 'none';
+    });
+
+    async function loadHomeNotifs() {
+      const [{ data: unreadDms }, { data: pendingInvs }, { data: pendingConns }] = await Promise.all([
+        client.from('direct_messages').select('id, body, created_at').eq('receiver_id', uid).eq('is_read', false).order('created_at', { ascending: false }).limit(6),
+        client.from('project_invitations').select('id, proposed_role, projects(title)').eq('user_id', uid).eq('status', 'pending'),
+        client.from('user_connections').select('id').eq('addressee_id', uid).eq('status', 'pending')
+      ]);
+
+      const items = [];
+      (pendingInvs || []).forEach(inv => {
+        items.push(`<a href="private-chat.html" style="text-decoration:none; color:#f8fafc; background:rgba(56,189,248,0.14); border:1px solid rgba(56,189,248,0.35); padding:8px 10px; border-radius:8px; display:block;">📋 Undangan <strong>${(inv.proposed_role || 'TIM').toUpperCase()}</strong>: "${inv.projects?.title || 'Inisiatif'}"</a>`);
+      });
+      (pendingConns || []).forEach(() => {
+        items.push(`<a href="private-chat.html" style="text-decoration:none; color:#f8fafc; background:rgba(250,204,21,0.12); border:1px solid rgba(250,204,21,0.35); padding:8px 10px; border-radius:8px; display:block;">🤝 Permintaan koneksi teman baru</a>`);
+      });
+      (unreadDms || []).forEach(dm => {
+        const clean = (dm.body || 'Lampiran file').replace(/^\[[^\]]+\]\n?/, '').slice(0, 65);
+        items.push(`<a href="private-chat.html" style="text-decoration:none; color:#e2e8f0; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); padding:8px 10px; border-radius:8px; display:block;">💬 DM Baru: "${clean}"</a>`);
+      });
+
+      badgeEl.style.display = items.length > 0 ? 'flex' : 'none';
+      badgeEl.textContent = items.length;
+      listEl.innerHTML = items.length > 0 ? items.join('') : '<div style="color:#64748b; text-align:center; padding:10px 0;">Tidak ada notifikasi baru.</div>';
+    }
+
+    realtimeChannel = client.channel('home-notif-realtime')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'direct_messages', filter: `receiver_id=eq.${uid}` }, loadHomeNotifs)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'project_invitations', filter: `user_id=eq.${uid}` }, loadHomeNotifs)
+      .subscribe();
+
+    await loadHomeNotifs();
+  }
+
+  // Cek sesi awal saat halaman dibuka
+  const { data: { session } } = await client.auth.getSession();
+  await renderBellForSession(session);
+
+  // Dengarkan perubahan login / logout secara otomatis
+  client.auth.onAuthStateChange((_event, newSession) => {
+    renderBellForSession(newSession);
+  });
+})();
+  </script>
+</body>
+</html>

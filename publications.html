@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>STOIC | Consortium Archive &amp; Publications</title>
+
+  <link rel="icon" type="image/png" href="assets/media/stoic_ico.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="admin.css">
+  <style>
+    .archive-wrapper {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 44px 24px 90px;
+      position: relative;
+      z-index: 2;
+    }
+    .archive-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 36px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      flex-wrap: wrap;
+    }
+    .archive-brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .archive-brand img {
+      height: 34px;
+      width: auto;
+    }
+    .archive-hero {
+      margin-bottom: 32px;
+    }
+    .archive-hero h1 {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(2.2rem, 4vw, 3.2rem);
+      font-weight: 600;
+      margin: 8px 0 10px;
+      color: #f8fafc;
+      letter-spacing: -0.01em;
+    }
+    .archive-hero p {
+      color: #94a3b8;
+      font-size: 0.98rem;
+      max-width: 680px;
+      line-height: 1.6;
+      margin: 0;
+    }
+    .archive-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+    .filter-pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .filter-pill {
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(15, 23, 42, 0.6);
+      color: #94a3b8;
+      font-size: 0.84rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .filter-pill:hover {
+      border-color: rgba(255, 255, 255, 0.32);
+      color: #f8fafc;
+    }
+    .filter-pill.is-active {
+      background: #f8fafc;
+      color: #0f172a;
+      border-color: #f8fafc;
+      font-weight: 500;
+    }
+    .archive-search {
+      min-width: 280px;
+      flex: 1;
+      max-width: 380px;
+    }
+    .archive-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 22px;
+    }
+    .archive-card {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+      backdrop-filter: blur(12px);
+      transition: transform 0.22s ease, border-color 0.22s ease;
+    }
+    .archive-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(147, 197, 253, 0.35);
+    }
+    .card-meta-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-date {
+      font-size: 0.78rem;
+      color: #64748b;
+    }
+    .archive-card h3 {
+      font-size: 1.15rem;
+      font-weight: 500;
+      color: #f8fafc;
+      margin: 10px 0 6px;
+      line-height: 1.4;
+    }
+    .card-author {
+      font-size: 0.83rem;
+      color: #93c5fd;
+      margin-bottom: 10px;
+    }
+    .card-desc {
+      font-size: 0.88rem;
+      color: #94a3b8;
+      line-height: 1.6;
+      margin: 0;
+    }
+    .project-specs {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: grid;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: #cbd5e1;
+    }
+    .project-specs span {
+      color: #64748b;
+    }
+    .progress-track {
+      width: 100%;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: #93c5fd;
+      border-radius: 999px;
+    }
+    .card-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-top: 6px;
+    }
+    .btn-archive-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 9px 15px;
+      border-radius: 8px;
+      font-size: 0.83rem;
+      font-weight: 500;
+      text-decoration: none;
+      background: #f8fafc;
+      color: #0f172a;
+      transition: opacity 0.2s;
+    }
+    .btn-archive-primary:hover {
+      opacity: 0.9;
+    }
+    .btn-archive-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      text-decoration: none;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #e2e8f0;
+      transition: background 0.2s;
+    }
+    .btn-archive-secondary:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+    .btn-archive-disabled {
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      background: rgba(255, 255, 255, 0.04);
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+
+  <div class="archive-wrapper">
+    <header class="archive-topbar">
+      <div class="archive-brand">
+        <img src="assets/media/stoic_main_logo.png" alt="STOIC Logo">
+        <div>
+          <span class="topbar-eyebrow">OPEN KNOWLEDGE REPOSITORY</span>
+          <strong style="display:block; font-size:0.95rem; color:#f8fafc;">STOIC Consortium Archive</strong>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:10px; align-items:center;">
+        <a href="dashboard.html" class="btn-archive-secondary">Member Workspace</a>
+        <a href="home.html" class="btn-archive-primary">← Back to Portal</a>
+      </div>
+    </header>
+
+    <section class="archive-hero">
+      <span class="topbar-eyebrow">VERIFIED PUBLICATIONS &amp; ONGOING TRACKS</span>
+      <h1>Research Papers, Articles &amp; Active Projects</h1>
+      <p>
+        Jelajahi jurnal ilmiah (PDF), kajian editorial terstruktur, serta progres proyek riset aktif yang telah diverifikasi oleh STOIC Council.
+      </p>
+    </section>
+
+    <div class="archive-controls">
+      <div class="filter-pills" id="archiveFilterPills">
+        <button type="button" class="filter-pill is-active" data-filter="all">All Archive</button>
+        <button type="button" class="filter-pill" data-filter="paper">Research Papers (PDF)</button>
+        <button type="button" class="filter-pill" data-filter="article">Articles &amp; Briefs</button>
+        <button type="button" class="filter-pill" data-filter="project">Active Projects</button>
+      </div>
+
+      <input type="text" id="archiveSearchInput" class="search-input archive-search" placeholder="Search title, researcher, author, or tag...">
+    </div>
+
+    <div class="archive-grid" id="archiveGrid">
+      <p class="empty-note">Loading consortium archive from Supabase...</p>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const SUPABASE_URL = 'https://pkhvqhfjxthhrfdldrqq.supabase.co';
+      const SUPABASE_ANON_KEY = 'sb_publishable_GeUb7P-jm3HSKijAl36ZeA_rPb_c9mZ';
+      const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+      const gridEl = document.getElementById('archiveGrid');
+      const searchInput = document.getElementById('archiveSearchInput');
+      const filterButtons = document.querySelectorAll('.filter-pill');
+
+      let currentFilter = 'all';
+      let combinedArchive = [];
+
+      // 1. Ambil Publications (Papers & Articles) dan Projects secara paralel
+      const [pubsRes, projsRes] = await Promise.all([
+        supabase.from('publications').select('*').order('created_at', { ascending: false }),
+        supabase.from('projects').select('*').order('updated_at', { ascending: false })
+      ]);
+
+      const pubs = (pubsRes.data || []).map(p => ({
+        archiveType: p.category === 'Research Paper' ? 'paper' : 'article',
+        id: p.id,
+        title: p.title,
+        badge: p.category,
+        creator: p.author_name,
+        summary: p.summary || '',
+        date: p.created_at,
+        file_url: p.file_url,
+        reads_count: p.reads_count || 0,
+        downloads_count: p.downloads_count || 0
+      }));
+
+      const projs = (projsRes.data || []).map(pr => ({
+        archiveType: 'project',
+        id: pr.id,
+        title: pr.title,
+        badge: `${pr.tag || 'PROJECT'} • ${pr.status}`,
+        creator: pr.researchers || 'STOIC Research Team',
+        summary: pr.readme_summary || '',
+        date: pr.updated_at || pr.created_at,
+        est_completion: pr.est_completion,
+        funding_need: pr.funding_need,
+        base_location: pr.base_location,
+        progress: pr.progress ?? 0,
+        readme_url: pr.readme_url,
+        budget_url: pr.budget_url
+      }));
+
+      combinedArchive = [...pubs, ...projs].sort(
+        (a, b) => new Date(b.date) - new Date(a.date)
+      );
+
+      renderArchive();
+
+      function renderArchive() {
+        const query = searchInput.value.toLowerCase().trim();
+
+        const filtered = combinedArchive.filter(item => {
+          const matchesTab = currentFilter === 'all' || item.archiveType === currentFilter;
+          const matchesQuery =
+            !query ||
+            item.title.toLowerCase().includes(query) ||
+            item.creator.toLowerCase().includes(query) ||
+            item.badge.toLowerCase().includes(query) ||
+            item.summary.toLowerCase().includes(query);
+          return matchesTab && matchesQuery;
+        });
+
+        if (!filtered.length) {
+          gridEl.innerHTML = '<p class="empty-note">Belum ada arsip yang sesuai dengan filter atau kata kunci pencarian.</p>';
+          return;
+        }
+
+        gridEl.innerHTML = filtered.map(item => {
+          const dateLabel = new Date(item.date).toLocaleDateString('id-ID', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric'
+          });
+
+          if (item.archiveType === 'project') {
+            return `
+              <article class="archive-card">
+                <div>
+                  <div class="card-meta-top">
+                    <span class="badge-pill">${item.badge}</span>
+                    <span class="card-date">${item.progress}% Complete</span>
+                  </div>
+                  <h3>${item.title}</h3>
+                  <div class="card-author">Peneliti: ${item.creator}</div>
+                  <p class="card-desc">${item.summary}</p>
+
+                  <div class="progress-track">
+                    <div class="progress-fill" style="width: ${item.progress}%;"></div>
+                  </div>
+
+                  <div class="project-specs">
+                    ${item.est_completion ? `<div><span>Estimasi Selesai:</span> ${item.est_completion}</div>` : ''}
+                    ${item.funding_need ? `<div><span>Kebutuhan Biaya:</span> ${item.funding_need}</div>` : ''}
+                    ${item.base_location ? `<div><span>Basis:</span> ${item.base_location}</div>` : ''}
+                  </div>
+                </div>
+
+                <div class="card-actions">
+                  ${item.readme_url
+                    ? `<a href="${item.readme_url}" target="_blank" rel="noopener" class="btn-archive-primary">Open README.md ↗</a>`
+                    : `<span class="btn-archive-disabled">Active Track</span>`
+                  }
+                  ${item.budget_url
+                    ? `<a href="${item.budget_url}" target="_blank" rel="noopener" class="btn-archive-secondary">Tabel Anggaran (PDF) ↗</a>`
+                    : ''
+                  }
+                </div>
+              </article>
+            `;
+          }
+
+          if (item.archiveType === 'article') {
+            return `
+              <article class="archive-card">
+                <div>
+                  <div class="card-meta-top">
+                    <span class="badge-pill">${item.badge}</span>
+                    <span class="card-date">${dateLabel} • ${item.reads_count} Reads</span>
+                  </div>
+                  <h3>${item.title}</h3>
+                  <div class="card-author">By ${item.creator}</div>
+                  <p class="card-desc">${item.summary}</p>
+                </div>
+
+                <div class="card-actions">
+                  <a href="article.html?id=${item.id}" class="btn-archive-primary">Read Full Article ↗</a>
+                </div>
+              </article>
+            `;
+          }
+
+          // Research Paper (PDF)
+          return `
+            <article class="archive-card">
+              <div>
+                <div class="card-meta-top">
+                  <span class="badge-pill">${item.badge}</span>
+                  <span class="card-date">${dateLabel} • ${item.downloads_count} DL</span>
+                </div>
+                <h3>${item.title}</h3>
+                <div class="card-author">By ${item.creator}</div>
+                <p class="card-desc">${item.summary}</p>
+              </div>
+
+              <div class="card-actions">
+                ${item.file_url
+                  ? `<a href="${item.file_url}" target="_blank" rel="noopener" class="btn-archive-primary" data-dl-paper="${item.id}" data-dl-count="${item.downloads_count}">Open / Download Paper (PDF) ↗</a>`
+                  : `<span class="btn-archive-disabled">Abstract Only</span>`
+                }
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        // Tambah downloads_count otomatis saat PDF paper dibuka
+        gridEl.querySelectorAll('[data-dl-paper]').forEach(link => {
+          link.addEventListener('click', async () => {
+            const id = link.dataset.dlPaper;
+            const currentDl = parseInt(link.dataset.dlCount, 10) || 0;
+            await supabase
+              .from('publications')
+              .update({ downloads_count: currentDl + 1 })
+              .eq('id', id);
+          });
+        });
+      }
+
+      filterButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          filterButtons.forEach(b => b.classList.remove('is-active'));
+          btn.classList.add('is-active');
+          currentFilter = btn.dataset.filter;
+          renderArchive();
+        });
+      });
+
+      searchInput.addEventListener('input', renderArchive);
+    });
+  </script>
+</body>
+</html>

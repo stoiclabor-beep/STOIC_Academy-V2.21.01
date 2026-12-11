@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>STOIC | Article Reader</title>
+
+  <link rel="icon" type="image/png" href="assets/media/stoic_ico.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,600&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="admin.css">
+  <style>
+    .article-shell {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 48px 24px 96px;
+      position: relative;
+      z-index: 2;
+    }
+    .article-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 42px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .article-header {
+      margin-bottom: 36px;
+      padding-bottom: 28px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .article-title {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(2.1rem, 4vw, 3.1rem);
+      font-weight: 600;
+      line-height: 1.15;
+      color: #f8fafc;
+      margin: 14px 0 16px;
+    }
+    .article-byline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      font-size: 0.86rem;
+      color: #94a3b8;
+    }
+    .article-body {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 36px 40px;
+      backdrop-filter: blur(12px);
+    }
+    @media (max-width: 640px) {
+      .article-body { padding: 24px 20px; }
+    }
+    .article-section {
+      margin-bottom: 32px;
+    }
+    .article-section:last-child {
+      margin-bottom: 0;
+    }
+    .article-section h2 {
+      font-family: 'Inter', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 500;
+      color: #f8fafc;
+      margin: 26px 0 14px;
+      letter-spacing: -0.01em;
+    }
+    .article-section h2:first-child {
+      margin-top: 0;
+    }
+    .article-section p {
+      font-size: 1.02rem;
+      line-height: 1.8;
+      color: #cbd5e1;
+      margin: 0 0 16px;
+      font-weight: 300;
+    }
+    .article-quote {
+      margin: 22px 0;
+      padding: 18px 24px;
+      border-left: 3px solid #93c5fd;
+      background: rgba(147, 197, 253, 0.06);
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-style: italic;
+      font-size: 1.32rem;
+      line-height: 1.55;
+      color: #e2e8f0;
+      border-radius: 0 10px 10px 0;
+    }
+    .article-bullets {
+      margin: 12px 0 18px 20px;
+      color: #cbd5e1;
+      line-height: 1.75;
+    }
+    .article-bullets li {
+      margin-bottom: 8px;
+    }
+    .article-figure {
+      margin: 24px 0;
+      text-align: center;
+    }
+    .article-figure img {
+      max-width: 100%;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .article-figure figcaption {
+      margin-top: 8px;
+      font-size: 0.85rem;
+      color: #94a3b8;
+    }
+    .article-footer-bib {
+      margin-top: 36px;
+      padding: 28px 36px;
+      background: rgba(15, 23, 42, 0.48);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-top: 2px solid rgba(147, 197, 253, 0.35);
+      border-radius: 14px;
+    }
+    .article-footer-bib-title {
+      font-size: 0.78rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #93c5fd;
+      margin: 0 0 14px;
+      font-weight: 600;
+    }
+    .article-footer-bib p,
+    .article-footer-bib li {
+      font-size: 0.92rem;
+      line-height: 1.7;
+      color: #94a3b8;
+      margin-bottom: 8px;
+    }
+    .article-footer-bib a {
+      color: #93c5fd;
+      text-decoration: underline;
+    }
+    .back-btn {
+      color: rgba(255, 255, 255, 0.65);
+      text-decoration: none;
+      font-size: 12px;
+      letter-spacing: 1.4px;
+      transition: color 0.25s ease;
+    }
+
+    .back-btn:hover {
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+
+  <div class="article-shell">
+    <nav class="article-nav">
+      <a href="published-articles.html" class="back-btn">← Back to Articles</a>
+      <span class="topbar-eyebrow">STOIC CONSORTIUM READER</span>
+    </nav>
+
+    <div id="articleReaderContainer">
+      <p class="empty-note">Rendering JSON article...</p>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const SUPABASE_URL = 'https://pkhvqhfjxthhrfdldrqq.supabase.co';
+      const SUPABASE_ANON_KEY = 'sb_publishable_GeUb7P-jm3HSKijAl36ZeA_rPb_c9mZ';
+      const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+      const container = document.getElementById('articleReaderContainer');
+      const params = new URLSearchParams(window.location.search);
+      const pubId = params.get('id');
+
+      if (!pubId) {
+        container.innerHTML = '<p class="empty-note">Article ID not specified.</p>';
+        return;
+      }
+
+      const { data: pub, error } = await supabase
+        .from('publications')
+        .select('*')
+        .eq('id', pubId)
+        .single();
+
+      if (error || !pub) {
+        container.innerHTML = '<p class="empty-note">Article not found.</p>';
+        return;
+      }
+
+      // Tambah reads_count
+      await supabase
+        .from('publications')
+        .update({ reads_count: (pub.reads_count || 0) + 1 })
+        .eq('id', pub.id);
+
+      document.title = `${pub.title} — STOIC`;
+
+      // 1. PARSE JSON DARI KOLOM article_body (ATAU fallback ke article_json)
+      let rawPayload = pub.article_body || pub.article_json;
+      let parsedDoc = null;
+      if (rawPayload) {
+        try {
+          parsedDoc = typeof rawPayload === 'string' ? JSON.parse(rawPayload) : rawPayload;
+        } catch (_) {
+          parsedDoc = null;
+        }
+      }
+
+      // 2. RENDER BLOK ARTIKEL KE HTML STYLE STOIC
+      let bodyHtml = '';
+      if (parsedDoc && Array.isArray(parsedDoc.blocks)) {
+        bodyHtml = `<div class="article-section">` + parsedDoc.blocks.map(block => {
+          switch (block.type) {
+            case 'heading':
+              return block.level === 2
+                ? `<h2>${block.text}</h2>`
+                : `<h3 style="font-size:1.08rem; color:#e2e8f0; margin:20px 0 10px;">${block.text}</h3>`;
+            case 'quote':
+              return `<blockquote class="article-quote">“${block.text}”</blockquote>`;
+            case 'list':
+              const listTag = block.ordered ? 'ol' : 'ul';
+              return `<${listTag} class="article-bullets">${block.items.map(i => `<li>${i}</li>`).join('')}</${listTag}>`;
+            case 'image':
+              return `<figure class="article-figure"><img src="${block.src}" alt="${block.caption || ''}">${block.caption ? `<figcaption>${block.caption}</figcaption>` : ''}</figure>`;
+            default:
+              return `<p>${block.html || block.text || ''}</p>`;
+          }
+        }).join('') + `</div>`;
+      } else {
+        bodyHtml = `<div class="article-section"><p>${rawPayload || pub.summary || 'No article content available.'}</p></div>`;
+      }
+
+      // 3. RENDER BIBLIOGRAPHY (.MD) KE FOOTER ARTIKEL
+      function renderBibliographyMd(mdText) {
+        if (!mdText) return '';
+        const lines = mdText.split('\n').map(l => l.trim()).filter(Boolean);
+        if (!lines.length) return '';
+
+        const renderedLines = lines.map(line => {
+          let html = line
+            .replace(/^###\s+(.*)$/, '<h4 style="color:#e2e8f0; margin:12px 0 6px;">$1</h4>')
+            .replace(/^##\s+(.*)$/, '<h3 style="color:#f8fafc; margin:14px 0 8px;">$1</h3>')
+            .replace(/^[-*]\s+(.*)$/, '<li>$1</li>')
+            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\*(.*?)\*/g, '<em>$1</em>')
+            .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1 ↗</a>');
+
+          if (html.startsWith('<h') || html.startsWith('<li')) return html;
+          return `<p>${html}</p>`;
+        }).join('');
+
+        return `
+          <footer class="article-footer-bib">
+            <div class="article-footer-bib-title">References &amp; Bibliography</div>
+            ${renderedLines}
+          </footer>
+        `;
+      }
+
+      container.innerHTML = `
+        <header class="article-header">
+          <h1 class="article-title">${pub.title}</h1>
+          <div class="article-byline">
+            <span>By <strong>${pub.author_name}</strong></span>
+            <span>• ${new Date(pub.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+            <span>• ${(pub.reads_count || 0) + 1} Reads</span>
+          </div>
+        </header>
+
+        <article class="article-body">
+          ${bodyHtml}
+        </article>
+
+        ${renderBibliographyMd(pub.source_database)}
+      `;
+    });
+  </script>
+</body>
+</html>

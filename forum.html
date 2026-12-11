@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>STOIC | Communication & Discourse Hall</title>
+  <link rel="icon" type="image/png" href="assets/media/stoic_ico.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #050505;
+      color: #ffffff;
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Background Grid Subtle ala STOIC */
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background-image: 
+        linear-gradient(to right, rgba(255,255,255,0.035) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.035) 1px, transparent 1px);
+      background-size: 12vw 12vw;
+      pointer-events: none;
+    }
+
+    .topbar {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 22px 50px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(5, 5, 5, 0.85);
+      backdrop-filter: blur(12px);
+    }
+
+    .brand-link {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: #ffffff;
+      font-size: 13px;
+      letter-spacing: 2px;
+      font-weight: 500;
+    }
+
+    .brand-link img { height: 28px; }
+
+    .back-btn {
+      text-decoration: none;
+      color: rgba(255, 255, 255, 0.65);
+      font-size: 12px;
+      letter-spacing: 1px;
+      padding: 8px 16px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      transition: all 0.25s ease;
+    }
+
+    .back-btn:hover {
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.45);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .hall-container {
+      position: relative;
+      z-index: 5;
+      flex: 1;
+      max-width: 1180px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 64px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .hall-header {
+      margin-bottom: 48px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 28px;
+    }
+
+    .hall-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 11px;
+      letter-spacing: 2px;
+      color: rgba(255, 255, 255, 0.5);
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    .hall-eyebrow::before {
+      content: '';
+      width: 24px;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.4);
+    }
+
+    .hall-title {
+      font-size: clamp(2.2rem, 4vw, 3.2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+
+    .hall-sub {
+      color: rgba(255, 255, 255, 0.55);
+      font-size: 14px;
+      max-width: 600px;
+      line-height: 1.6;
+    }
+
+    /* 3 BOX PILIHAN */
+    .hall-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+
+    @media (max-width: 900px) {
+      .hall-grid { grid-template-columns: 1fr; }
+      .topbar { padding: 18px 24px; }
+    }
+
+    .hall-box {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 290px;
+      padding: 32px;
+      background: rgba(14, 15, 19, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      text-decoration: none;
+      color: #ffffff;
+      backdrop-filter: blur(12px);
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+                  border-color 0.3s ease,
+                  box-shadow 0.35s ease,
+                  background 0.3s ease;
+    }
+
+    .hall-box:hover {
+      transform: translateY(-8px);
+      border-color: rgba(255, 255, 255, 0.45);
+      background: rgba(22, 24, 30, 0.95);
+      box-shadow: 0 24px 50px -12px rgba(0, 0, 0, 0.85);
+    }
+
+    .box-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .box-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.04);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      transition: background 0.3s ease, border-color 0.3s ease;
+    }
+
+    .hall-box:hover .box-icon {
+      background: #ffffff;
+      color: #050505;
+      border-color: #ffffff;
+    }
+
+    .box-arrow {
+      font-size: 18px;
+      color: rgba(255, 255, 255, 0.45);
+      transition: transform 0.3s ease, color 0.3s ease;
+    }
+
+    .hall-box:hover .box-arrow {
+      transform: translate(4px, -4px);
+      color: #ffffff;
+    }
+
+    .box-body h2 {
+      font-size: 22px;
+      font-weight: 400;
+      margin-bottom: 10px;
+      letter-spacing: -0.01em;
+    }
+
+    .box-body p {
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: rgba(255, 255, 255, 0.55);
+    }
+
+    .box-footer {
+      font-size: 10.5px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.4);
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="bg-grid"></div>
+
+  <header class="topbar">
+    <a href="home.html" class="brand-link">
+      <img src="assets/media/stoic_main_logo.png" alt="STOIC">
+      <span>STOIC HALL</span>
+    </a>
+    <a href="home.html#directory" class="back-btn">← Back to Architecture</a>
+  </header>
+
+  <main class="hall-container">
+    <div class="hall-header">
+      <div class="hall-eyebrow">05 • COMMUNICATION &amp; DISCOURSE HALL</div>
+      <h1 class="hall-title">Select Channel</h1>
+      <p class="hall-sub">Pilih kanal komunikasi konsorsium untuk terhubung langsung dengan sesama peneliti, berdiskusi di forum terbuka, atau mengakses jaringan media resmi STOIC.</p>
+    </div>
+
+    <div class="hall-grid">
+      <!-- BOX 1: PRIVATE CONTACT (LOGO PERSON -> DIRECT KE PRIVATE-CHAT.HTML) -->
+      <a href="private-chat.html" class="hall-box">
+        <div class="box-top">
+          <div class="box-icon" aria-hidden="true">
+            <!-- Icon Person SVG -->
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+          </div>
+          <span class="box-arrow">↗</span>
+        </div>
+        <div class="box-body">
+          <h2>Private Contact</h2>
+          <p>Direct message sesama anggota dan dewan STOIC secara pribadi dan real-time dengan pencarian direktori akun terdaftar.</p>
+        </div>
+        <div class="box-footer">DIRECT MESSAGE • MEMBER ONLY</div>
+      </a>
+
+      <!-- BOX 2: FORUM (DISIAPKAN UNTUK TAHAP BERIKUTNYA) -->
+      <a href="public-forum.html" class="hall-box">
+        <div class="box-top">
+          <div class="box-icon" aria-hidden="true">
+            <!-- Icon Forum / Chat Bubbles SVG -->
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+          </div>
+          <span class="box-arrow">↗</span>
+        </div>
+        <div class="box-body">
+          <h2>Forum</h2>
+          <p>Ruang debat ilmiah terbuka, kritik metodologi, panggilan kolaborasi riset, dan tanya-jawab lintas divisi.</p>
+        </div>
+        <div class="box-footer">OPEN DISCOURSE BOARD</div>
+      </a>
+
+      <!-- BOX 3: OTHER MEDIA -->
+      <a href="home.html#directoryFooter" class="hall-box">
+        <div class="box-top">
+          <div class="box-icon" aria-hidden="true">
+            <!-- Icon Globe / External Media SVG -->
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="2" y1="12" x2="22" y2="12"></line>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+            </svg>
+          </div>
+          <span class="box-arrow">↗</span>
+        </div>
+        <div class="box-body">
+          <h2>Other Media</h2>
+          <p>Akses saluran resmi Instagram, YouTube, email sekretariat, serta kontak narahubung eksternal konsorsium.</p>
+        </div>
+        <div class="box-footer">EXTERNAL CHANNELS</div>
+      </a>
+    </div>
+  </main>
+
+</body>
+</html>

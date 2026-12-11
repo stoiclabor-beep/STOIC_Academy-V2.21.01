@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>STOIC | Affiliation Financial Reports</title>
+  <link rel="icon" type="image/png" href="assets/media/stoic_ico.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="admin.css">
+  <style>
+    .slim-prompt-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 11px 16px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .slim-prompt-row:hover {
+      border-color: rgba(147, 197, 253, 0.4);
+      background: rgba(30, 41, 59, 0.75);
+    }
+    .slim-row-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex: 1;
+    }
+    .slim-aff-tag {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .slim-title-text {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .slim-date-text {
+      font-size: 12px;
+      color: #64748b;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .doc-photo-strip {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .doc-photo-strip img {
+      width: 110px;
+      height: 72px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.14);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="auth-guard-screen" id="finGuardScreen">
+    <div class="guard-box">
+      <div class="guard-spinner"></div>
+      <p>Verifying Affiliation Clearance...</p>
+    </div>
+  </div>
+
+  <div class="bg-grid"></div>
+
+  <div class="admin-shell" id="finShell" style="display: none;">
+    <aside class="admin-sidebar">
+      <div class="sidebar-brand">
+        <img src="assets/media/stoic_main_logo.png" alt="STOIC Logo" class="sidebar-logo">
+        <div>
+          <span class="brand-tag">AFFILIATION PORTAL</span>
+          <h2>Financial Reports</h2>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-tab is-active" data-target="tab-cashflow">
+          <span>01</span> Cashflow Ledger
+        </button>
+        <button class="nav-tab" data-target="tab-lpj">
+          <span>02</span> Budget Report (LPJ)
+        </button>
+        <button class="nav-tab" data-target="tab-company-docs">
+          <span>03</span> Dokumentasi Perusahaan
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="admin-identity">
+        <span class="status-dot"></span>
+        <div>
+          <strong id="finUserName">Affiliation Partner</strong>
+          <small id="finOrgName">Affiliated Entity</small>
+        </div>
+      </div>
+        <button type="button" id="appealAdminDmBtn" class="primary-btn" style="display: none; background: #2563eb; margin-bottom: 8px; padding: 9px 12px; font-size: 13px;">
+        ✉ Ajukan Banding (DM Admin)
+        </button>
+      <a href="home.html" class="back-home-btn">← Return to Portal</a>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <header class="admin-topbar">
+        <div>
+          <span class="topbar-eyebrow">TRANSPARENCY &amp; TREASURY LEDGER</span>
+          <h1 id="finPageTitle">Cashflow Ledger</h1>
+        </div>
+        <div class="topbar-toast" id="finToast"></div>
+      </header>
+
+      <!-- TAB 01: CASHFLOW LEDGER -->
+      <section class="admin-panel-section is-active" id="tab-cashflow">
+        <div class="glass-card" style="margin-bottom: 24px;">
+          <div class="card-header-row">
+            <div>
+              <h3>Record Cashflow Transaction</h3>
+              <p class="card-sub">Current Bank dihitung otomatis: Brangkas + Input (Uang Masuk) − Output (Pengeluaran).</p>
+            </div>
+          </div>
+
+          <form id="cashflowForm" class="admin-form">
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="cfVaultBefore">Brangkas (Saldo Awal)</label>
+                <input type="number" step="0.01" id="cfVaultBefore" required>
+              </div>
+              <div class="form-group">
+                <label for="cfDate">Tanggal, Bulan, Tahun</label>
+                <input type="date" id="cfDate" required>
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="cfCashIn">Input (Uang Masuk)</label>
+                <input type="number" step="0.01" id="cfCashIn" value="0" min="0" required>
+              </div>
+              <div class="form-group">
+                <label for="cfInputFactor">Input Factor (Afiliasi Pemberi Dana)</label>
+                <input type="text" id="cfInputFactor" list="affiliationDatalist" placeholder="Pilih atau ketik nama afiliasi...">
+                <datalist id="affiliationDatalist"></datalist>
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="cfCashOut">Output (Pengeluaran)</label>
+                <input type="number" step="0.01" id="cfCashOut" value="0" min="0" required>
+              </div>
+              <div class="form-group">
+                <label for="cfBudgetLetter">Budget Letter (Upload PDF Anggaran Terikat)</label>
+                <input type="file" id="cfBudgetLetter" accept=".pdf,application/pdf" class="file-input">
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="cfNotes">Keterangan Transaksi</label>
+                <input type="text" id="cfNotes" placeholder="e.g. Dana hibah riset gelombang 1">
+              </div>
+              <div class="form-group">
+                <label for="cfCurrentBank">Current Bank (Otomatis: Brangkas + Input − Output)</label>
+                <input type="number" step="0.01" id="cfCurrentBank" readonly style="background: rgba(34,197,94,0.12); color: #86efac; font-weight: 600;">
+              </div>
+            </div>
+
+            <button type="submit" class="primary-btn" id="cfSubmitBtn">Simpan Baris Cashflow</button>
+          </form>
+        </div>
+
+        <div class="glass-card">
+          <div class="card-header-row">
+            <h3>Tabel Cashflow Konsorsium</h3>
+            <span class="badge-pill" id="cfLatestBankBadge">CURRENT BANK: 0</span>
+          </div>
+
+          <div style="overflow-x: auto;">
+            <table class="data-table" style="width: 100%; border-collapse: collapse;">
+              <thead>
+                <tr>
+                  <th>Tanggal</th>
+                  <th>Brangkas</th>
+                  <th>Input (+)</th>
+                  <th>Input Factor</th>
+                  <th>Output (-)</th>
+                  <th>Budget Letter</th>
+                  <th>Current Bank</th>
+                </tr>
+              </thead>
+              <tbody id="cashflowTableBody">
+                <tr><td colspan="7" class="empty-note">Memuat data cashflow...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 02: BUDGET REPORT (LPJ) -->
+      <section class="admin-panel-section" id="tab-lpj">
+        <div class="glass-card" style="margin-bottom: 24px;">
+          <div class="card-header-row">
+            <div>
+              <h3>Upload Laporan Pertanggungjawaban (LPJ)</h3>
+              <p class="card-sub">Bind dokumen LPJ PDF ke perusahaan atau afiliasi yang terdaftar.</p>
+            </div>
+          </div>
+
+          <form id="lpjUploadForm" class="admin-form">
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="lpjTitle">Judul Budget Report / LPJ</label>
+                <input type="text" id="lpjTitle" placeholder="e.g. LPJ Riset Gambut Palangka Raya Q4" required>
+              </div>
+              <div class="form-group">
+                <label for="lpjAffiliation">Perusahaan / Afiliasi Ter-bind</label>
+                <input type="text" id="lpjAffiliation" list="affiliationDatalist" placeholder="Pilih nama afiliasi terdaftar..." required>
+              </div>
+            </div>
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="lpjDate">Tanggal Laporan</label>
+                <input type="date" id="lpjDate" required>
+              </div>
+              <div class="form-group">
+                <label for="lpjPdfFile">Dokumen LPJ (.pdf)</label>
+                <input type="file" id="lpjPdfFile" accept=".pdf,application/pdf" class="file-input" required>
+              </div>
+            </div>
+            <button type="submit" class="primary-btn" id="lpjSubmitBtn">Publish Budget Report (LPJ)</button>
+          </form>
+        </div>
+
+        <div class="glass-card">
+          <div class="card-header-row" style="margin-bottom: 14px;">
+            <div>
+              <h3 style="font-size: 1.25rem;">Budget Report</h3>
+              <p class="card-sub">Cari laporan berdasarkan kata kunci atau filter berdasarkan nama perusahaan/afiliasi.</p>
+            </div>
+          </div>
+
+          <!-- SEARCH KATA KUNCI + KATEGORI AFILIASI DI SAMPINGNYA -->
+          <div style="display: grid; grid-template-columns: 1fr 260px; gap: 12px; margin-bottom: 18px;">
+            <input type="text" id="lpjSearchInput" placeholder="Cari kata kunci judul LPJ..." style="padding: 10px 14px; border-radius: 10px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); color: #fff;">
+            <select id="lpjCategorySelect" style="padding: 10px 14px; border-radius: 10px; background: #0f172a; border: 1px solid rgba(255,255,255,0.14); color: #f8fafc;">
+              <option value="ALL">Semua Perusahaan / Afiliasi</option>
+            </select>
+          </div>
+
+          <!-- LIST BOX PIPIH SEPERTI PROMPT DATABASE -->
+          <div id="lpjSlimList" style="display: flex; flex-direction: column; gap: 8px;">
+            <p class="empty-note">Memuat daftar Budget Report...</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 03: DOKUMENTASI PERUSAHAAN (BIND PROYEK, PROGRAM, DELEGATES, PUBLIKASI) -->
+      <section class="admin-panel-section" id="tab-company-docs">
+        <div class="glass-card">
+          <div class="card-header-row">
+            <div>
+              <h3>Dokumentasi Perusahaan &amp; Afiliasi Ter-bind</h3>
+              <p class="card-sub">Pilih nama perusahaan lalu tekan Enter untuk melihat seluruh program, proyek, delegates, dan publikasi terkait.</p>
+            </div>
+          </div>
+
+          <form id="companyDocFilterForm" style="display: flex; gap: 10px; margin-bottom: 22px; flex-wrap: wrap;">
+            <select id="companyDocSelect" style="flex: 1; min-width: 240px; padding: 11px 14px; border-radius: 10px; background: #0f172a; border: 1px solid rgba(255,255,255,0.18); color: #f8fafc; font-size: 14px;">
+              <option value="">-- Pilih Perusahaan / Afiliasi --</option>
+            </select>
+            <button type="submit" class="primary-btn" style="width: auto; padding: 11px 22px;">Tampilkan Dokumentasi (Enter)</button>
+          </form>
+
+          <div id="companyDocsResults">
+            <p class="empty-note">Pilih perusahaan pada dropdown di atas dan tekan Enter untuk menampilkan seluruh dokumentasi yang ter-bind.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+</div>
+
+<!-- MODAL DM BANDING KE COUNCIL ADMIN -->
+<div id="appealDmOverlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+  <div style="background:#0f172a; border:1px solid rgba(255,255,255,0.16); border-radius:14px; width:100%; max-width:480px; padding:20px; color:#f8fafc;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <div>
+        <span style="font-size:11px; color:#60a5fa; letter-spacing:1px;">DIRECT APPEAL TO COUNCIL</span>
+        <h3 style="margin:2px 0 0; font-size:16px;">DM Pengajuan Banding Laporan</h3>
+      </div>
+      <button type="button" id="closeAppealDmBtn" style="background:none; border:none; color:#94a3b8; font-size:18px; cursor:pointer;">✕</button>
+    </div>
+
+    <div id="appealDmHistory" style="max-height:240px; overflow-y:auto; background:rgba(2,6,23,0.7); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px; margin-bottom:12px; display:flex; flex-direction:column; gap:8px; font-size:13px;">
+      <p class="empty-note">Memuat riwayat pesan banding...</p>
+    </div>
+
+    <form id="appealDmForm" style="display:flex; gap:8px;">
+      <input type="text" id="appealDmInput" placeholder="Tulis detail banding cashflow / LPJ..." required style="flex:1; padding:10px 12px; border-radius:8px; border:1px solid rgba(255,255,255,0.18); background:#020617; color:#fff; font-size:13px;">
+      <button type="submit" id="appealDmSendBtn" class="primary-btn" style="width:auto; padding:0 16px;">Kirim</button>
+    </form>
+  </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const SUPABASE_URL = 'https://pkhvqhfjxthhrfdldrqq.supabase.co';
+      const SUPABASE_ANON_KEY = 'sb_publishable_GeUb7P-jm3HSKijAl36ZeA_rPb_c9mZ';
+      const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+      const showToast = (msg, isError = false) => {
+        const el = document.getElementById('finToast');
+        el.textContent = msg;
+        el.className = `topbar-toast ${isError ? 'is-error' : 'is-visible'}`;
+        setTimeout(() => { el.className = 'topbar-toast'; }, 3600);
+      };
+
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session || !session.user) {
+        window.location.replace('home.html');
+        return;
+      }
+
+    const { data: profile } = await sb.from('profiles').select('*').eq('id', session.user.id).single();
+    const allowed = profile && profile.account_status !== 'suspended' && (
+      profile.role === 'admin' ||
+      ['affiliation', 'council', 'administrator'].includes(profile.classification)
+    );
+
+    if (!allowed) {
+      alert('Akses ditolak. Halaman ini khusus untuk akun Affiliation atau Council.');
+      window.location.replace('home.html');
+      return;
+    }
+
+    const isCouncilAdmin = profile.role === 'admin' || ['council', 'administrator'].includes(profile.classification);
+    const isReadOnlyAffiliation = profile.classification === 'affiliation' && !isCouncilAdmin;
+
+    document.getElementById('finUserName').textContent = profile.full_name || 'Affiliation Partner';
+    document.getElementById('finOrgName').textContent = profile.affiliation_name || profile.institution || 'Affiliated Entity';
+    document.getElementById('finGuardScreen').style.display = 'none';
+    document.getElementById('finShell').style.display = 'grid';
+
+    // Mode Read-Only khusus akun Affiliation: sembunyikan form input & tampilkan tombol DM Admin
+    // Mode Read-Only khusus akun Affiliation: sembunyikan form input & aktifkan Modal DM Admin
+  if (isReadOnlyAffiliation) {
+    const cfCard = document.getElementById('cashflowForm')?.closest('.glass-card');
+    const lpjCard = document.getElementById('lpjUploadForm')?.closest('.glass-card');
+    if (cfCard) cfCard.style.display = 'none';
+    if (lpjCard) lpjCard.style.display = 'none';
+
+    const appealBtn = document.getElementById('appealAdminDmBtn');
+    const appealOverlay = document.getElementById('appealDmOverlay');
+    const appealHistory = document.getElementById('appealDmHistory');
+    if (appealBtn) appealBtn.style.display = 'block';
+
+    const { data: councilAdmins } = await sb
+      .from('profiles')
+      .select('id, full_name')
+      .or('role.eq.admin,classification.eq.council');
+    const adminIds = (councilAdmins || []).map(a => a.id);
+    const targetAdminId = adminIds[0] || null;
+
+    async function loadAppealChat() {
+      if (!adminIds.length) return;
+      const { data: msgs } = await sb
+        .from('direct_messages')
+        .select('*')
+        .or(`sender_id.eq.${session.user.id},receiver_id.eq.${session.user.id}`)
+        .order('created_at', { ascending: true });
+
+      const relevantMsgs = (msgs || []).filter(m =>
+        (m.sender_id === session.user.id && adminIds.includes(m.receiver_id)) ||
+        (adminIds.includes(m.sender_id) && m.receiver_id === session.user.id)
+      );
+
+      const uniqueMsgs = [];
+      const seenKeys = new Set();
+      relevantMsgs.forEach(m => {
+        const key = `${m.sender_id}-${m.body}-${m.created_at.slice(0, 16)}`;
+        if (!seenKeys.has(key)) {
+          seenKeys.add(key);
+          uniqueMsgs.push(m);
+        }
+      });
+
+      if (!uniqueMsgs.length) {
+        appealHistory.innerHTML = '<p class="empty-note">Belum ada pesan banding. Tulis keterangan transaksi atau LPJ yang ingin diajukan banding.</p>';
+        return;
+      }
+
+      appealHistory.innerHTML = uniqueMsgs.map(m => {
+        const isMine = m.sender_id === session.user.id;
+        return `
+          <div style="align-self:${isMine ? 'flex-end' : 'flex-start'}; max-width:85%; padding:8px 11px; border-radius:10px; background:${isMine ? '#1d4ed8' : 'rgba(255,255,255,0.08)'}; color:#fff;">
+            <div style="font-size:12.5px; white-space:pre-wrap;">${m.body}</div>
+            <small style="display:block; font-size:10px; opacity:0.7; margin-top:3px;">${new Date(m.created_at).toLocaleString('id-ID')}</small>
+          </div>
+        `;
+      }).join('');
+      appealHistory.scrollTop = appealHistory.scrollHeight;
+    }
+
+    appealBtn?.addEventListener('click', async () => {
+      appealOverlay.style.display = 'flex';
+      await loadAppealChat();
+    });
+
+    document.getElementById('closeAppealDmBtn')?.addEventListener('click', () => {
+      appealOverlay.style.display = 'none';
+    });
+
+    document.getElementById('appealDmForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const inp = document.getElementById('appealDmInput');
+      const text = inp.value.trim();
+      if (!text || !targetAdminId) return;
+
+      const companyTag = profile.affiliation_name || profile.institution || 'Affiliation';
+      const recipients = adminIds.length ? adminIds : (targetAdminId ? [targetAdminId] : []);
+      if (!recipients.length) {
+        showToast('Akun Council Admin tidak ditemukan.', true);
+        return;
+      }
+
+      const rowsToInsert = recipients.map(adminUid => ({
+        sender_id: session.user.id,
+        receiver_id: adminUid,
+        body: `[BANDING AFFILIATION — ${companyTag}]\n${text}`,
+        is_read: false
+      }));
+
+      const { error } = await sb.from('direct_messages').insert(rowsToInsert);
+
+      if (error) {
+        showToast(error.message, true);
+      } else {
+        inp.value = '';
+        showToast('Pesan banding terkirim ke Council Admin!');
+        await loadAppealChat();
+      }
+    });
+  }
+
+      // Navigasi Tab
+      const navTabs = document.querySelectorAll('.nav-tab');
+      const sections = document.querySelectorAll('.admin-panel-section');
+      navTabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+          navTabs.forEach(t => t.classList.remove('is-active'));
+          sections.forEach(s => s.classList.remove('is-active'));
+          tab.classList.add('is-active');
+          document.getElementById(tab.dataset.target).classList.add('is-active');
+          document.getElementById('finPageTitle').textContent = tab.textContent.replace(/^\d+\s*/, '');
+        });
+      });
+
+      const formatMoney = (num) => Number(num || 0).toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+      const todayISO = new Date().toISOString().slice(0, 10);
+      document.getElementById('cfDate').value = todayISO;
+      document.getElementById('lpjDate').value = todayISO;
+
+      let cashflowRows = [];
+      let lpjRows = [];
+      let allAffiliations = [];
+
+      // Kalkulasi otomatis Current Bank = Brangkas + Input - Output
+      const cfVault = document.getElementById('cfVaultBefore');
+      const cfIn = document.getElementById('cfCashIn');
+      const cfOut = document.getElementById('cfCashOut');
+      const cfBank = document.getElementById('cfCurrentBank');
+
+      function recalcCurrentBank() {
+        const v = parseFloat(cfVault.value) || 0;
+        const i = parseFloat(cfIn.value) || 0;
+        const o = parseFloat(cfOut.value) || 0;
+        cfBank.value = (v + i - o).toFixed(2);
+      }
+      [cfVault, cfIn, cfOut].forEach(inp => inp.addEventListener('input', recalcCurrentBank));
+
+      // Muat Daftar Perusahaan / Afiliasi Terdaftar
+      async function loadAffiliations() {
+        const { data: profs } = await sb.from('profiles').select('institution, affiliation_name, classification');
+        const set = new Set();
+        (profs || []).forEach(p => {
+          if (p.affiliation_name) set.add(p.affiliation_name.trim());
+          if (p.classification === 'affiliation' && p.institution) set.add(p.institution.trim());
+        });
+        lpjRows.forEach(r => { if (r.affiliation_name) set.add(r.affiliation_name.trim()); });
+        allAffiliations = Array.from(set).sort();
+
+        document.getElementById('affiliationDatalist').innerHTML = allAffiliations
+          .map(a => `<option value="${a}">`).join('');
+
+        const lpjCat = document.getElementById('lpjCategorySelect');
+        lpjCat.innerHTML = '<option value="ALL">Semua Perusahaan / Afiliasi</option>' +
+          allAffiliations.map(a => `<option value="${a}">${a}</option>`).join('');
+
+        const compSel = document.getElementById('companyDocSelect');
+      compSel.innerHTML = '<option value="">-- Pilih Perusahaan / Afiliasi --</option>' +
+        allAffiliations.map(a => `<option value="${a}">${a}</option>`).join('');
+
+      // Jika akun Affiliation punya affiliation_name, otomatis pilih & tampilkan dokumentasinya
+      if (isReadOnlyAffiliation && profile.affiliation_name) {
+        compSel.value = profile.affiliation_name;
+        renderCompanyDocumentation(profile.affiliation_name);
+      }
+    }
+
+      // TAB 1: CASHFLOW
+      async function loadCashflow() {
+        const { data } = await sb
+          .from('financial_cashflow')
+          .select('*')
+          .order('transaction_date', { ascending: true })
+          .order('created_at', { ascending: true });
+
+        cashflowRows = data || [];
+        const tbody = document.getElementById('cashflowTableBody');
+
+        if (!cashflowRows.length) {
+          tbody.innerHTML = '<tr><td colspan="7" class="empty-note">Belum ada transaksi cashflow tercatat.</td></tr>';
+          cfVault.value = '0';
+          recalcCurrentBank();
+          return;
+        }
+
+        const latest = cashflowRows[cashflowRows.length - 1];
+        document.getElementById('cfLatestBankBadge').textContent = `CURRENT BANK: ${formatMoney(latest.current_bank)}`;
+        cfVault.value = latest.current_bank;
+        recalcCurrentBank();
+
+        tbody.innerHTML = cashflowRows.map(r => `
+          <tr>
+            <td>${new Date(r.transaction_date).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}</td>
+            <td>${formatMoney(r.vault_before)}</td>
+            <td style="color:#86efac;">+${formatMoney(r.cash_in)}</td>
+            <td><strong>${r.input_factor || '-'}</strong></td>
+            <td style="color:#fca5a5;">-${formatMoney(r.cash_out)}</td>
+            <td>${r.budget_letter_url ? `<a href="${r.budget_letter_url}" target="_blank" rel="noopener" style="color:#93c5fd; text-decoration:underline;">PDF Anggaran ↗</a>` : '-'}</td>
+            <td><strong style="color:#f8fafc;">${formatMoney(r.current_bank)}</strong></td>
+          </tr>
+        `).join('');
+      }
+
+      document.getElementById('cashflowForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('cfSubmitBtn');
+        btn.disabled = true;
+        btn.textContent = 'Menyimpan...';
+
+        let budget_letter_url = null;
+        const fileInp = document.getElementById('cfBudgetLetter');
+        if (fileInp.files.length > 0) {
+          const file = fileInp.files[0];
+          const path = `financial/budget_letters/${Date.now()}_${file.name.replace(/\s+/g, '_')}`;
+          const { error: upErr } = await sb.storage.from('stoic-papers').upload(path, file);
+          if (!upErr) {
+            const { data: uData } = sb.storage.from('stoic-papers').getPublicUrl(path);
+            budget_letter_url = uData.publicUrl;
+          }
+        }
+
+        const vault_before = parseFloat(cfVault.value) || 0;
+        const cash_in = parseFloat(cfIn.value) || 0;
+        const cash_out = parseFloat(cfOut.value) || 0;
+        const current_bank = vault_before + cash_in - cash_out;
+
+        const { error } = await sb.from('financial_cashflow').insert({
+          vault_before,
+          cash_in,
+          input_factor: document.getElementById('cfInputFactor').value.trim() || null,
+          cash_out,
+          budget_letter_url,
+          transaction_date: document.getElementById('cfDate').value,
+          current_bank,
+          notes: document.getElementById('cfNotes').value.trim() || null,
+          created_by: session.user.id
+        });
+
+        btn.disabled = false;
+        btn.textContent = 'Simpan Baris Cashflow';
+
+        if (error) {
+          showToast(error.message, true);
+        } else {
+          e.target.reset();
+          document.getElementById('cfDate').value = todayISO;
+          showToast('Transaksi cashflow berhasil dicatat!');
+          await loadCashflow();
+          await loadAffiliations();
+        }
+      });
+
+      // TAB 2: LPJ (BUDGET REPORT)
+      async function loadLpj() {
+        const { data } = await sb
+          .from('financial_lpj')
+          .select('*')
+          .order('report_date', { ascending: false });
+        lpjRows = data || [];
+        renderLpjList();
+      }
+
+      function renderLpjList() {
+        const q = document.getElementById('lpjSearchInput').value.toLowerCase().trim();
+        const cat = document.getElementById('lpjCategorySelect').value;
+        const container = document.getElementById('lpjSlimList');
+
+        const filtered = lpjRows.filter(item => {
+          const matchText = (item.title || '').toLowerCase().includes(q) || (item.affiliation_name || '').toLowerCase().includes(q);
+          const matchCat = cat === 'ALL' || item.affiliation_name === cat;
+          return matchText && matchCat;
+        });
+
+        if (!filtered.length) {
+          container.innerHTML = '<p class="empty-note">Tidak ada Budget Report (LPJ) yang cocok dengan pencarian.</p>';
+          return;
+        }
+
+        container.innerHTML = filtered.map(item => `
+          <div class="slim-prompt-row">
+            <div class="slim-row-left">
+              <span class="slim-aff-tag">${item.affiliation_name}</span>
+              <span class="slim-title-text">${item.title}</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:12px; flex-shrink:0;">
+              <span class="slim-date-text">${new Date(item.report_date).toLocaleDateString('id-ID')}</span>
+              <a href="${item.lpj_pdf_url}" target="_blank" rel="noopener" class="save-row-btn" style="text-decoration:none; padding:5px 12px; font-size:12px;">Buka LPJ ↗</a>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('lpjSearchInput').addEventListener('input', renderLpjList);
+      document.getElementById('lpjCategorySelect').addEventListener('change', renderLpjList);
+
+      document.getElementById('lpjUploadForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('lpjSubmitBtn');
+        const fileInp = document.getElementById('lpjPdfFile');
+        if (!fileInp.files.length) return;
+
+        btn.disabled = true;
+        btn.textContent = 'Mengunggah LPJ...';
+
+        const file = fileInp.files[0];
+        const path = `financial/lpj/${Date.now()}_${file.name.replace(/\s+/g, '_')}`;
+        const { error: upErr } = await sb.storage.from('stoic-papers').upload(path, file);
+
+        if (upErr) {
+          showToast(upErr.message, true);
+          btn.disabled = false;
+          btn.textContent = 'Publish Budget Report (LPJ)';
+          return;
+        }
+
+        const { data: uData } = sb.storage.from('stoic-papers').getPublicUrl(path);
+        const { error } = await sb.from('financial_lpj').insert({
+          title: document.getElementById('lpjTitle').value.trim(),
+          affiliation_name: document.getElementById('lpjAffiliation').value.trim(),
+          report_date: document.getElementById('lpjDate').value,
+          lpj_pdf_url: uData.publicUrl,
+          uploaded_by: session.user.id
+        });
+
+        btn.disabled = false;
+        btn.textContent = 'Publish Budget Report (LPJ)';
+
+        if (error) {
+          showToast(error.message, true);
+        } else {
+          e.target.reset();
+          document.getElementById('lpjDate').value = todayISO;
+          showToast('Budget Report (LPJ) berhasil dipublikasikan!');
+          await loadLpj();
+          await loadAffiliations();
+        }
+      });
+
+      // TAB 3: DOKUMENTASI PERUSAHAAN TER-BIND
+      async function renderCompanyDocumentation(companyName) {
+        const outEl = document.getElementById('companyDocsResults');
+        if (!companyName) {
+          outEl.innerHTML = '<p class="empty-note">Silakan pilih nama perusahaan terlebih dahulu.</p>';
+          return;
+        }
+
+        outEl.innerHTML = `<p class="empty-note">Mengumpulkan seluruh dokumentasi ter-bind untuk <strong>${companyName}</strong>...</p>`;
+
+        const [projRes, commRes, pubRes, delRes] = await Promise.all([
+          sb.from('projects').select('*').ilike('affiliation_name', companyName),
+          sb.from('community_programs').select('*').ilike('affiliation_name', companyName),
+          sb.from('publications').select('*').ilike('affiliation_name', companyName),
+          sb.from('profiles').select('full_name, institution, classification, rank_title').ilike('affiliation_name', companyName)
+        ]);
+
+        const projects = projRes.data || [];
+        const programs = commRes.data || [];
+        const pubs = pubRes.data || [];
+        const delegates = delRes.data || [];
+
+        if (!projects.length && !programs.length && !pubs.length && !delegates.length) {
+          outEl.innerHTML = `<p class="empty-note">Belum ada proyek, program masyarakat, publikasi, atau delegates yang di-bind ke <strong>${companyName}</strong>.</p>`;
+          return;
+        }
+
+        let html = '';
+
+        if (programs.length) {
+          html += `<h4 style="color:#7dd3fc; margin: 14px 0 10px;">Program Masyarakat Terkait (${programs.length})</h4>`;
+          html += programs.map(pr => `
+            <div class="list-item-card" style="flex-direction:column; align-items:stretch; margin-bottom:10px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+                <strong>${pr.title}</strong>
+                ${pr.doc_url ? `<a href="${pr.doc_url}" target="_blank" rel="noopener" class="save-row-btn" style="text-decoration:none;">Dokumen Program ↗</a>` : ''}
+              </div>
+              ${Array.isArray(pr.photo_urls) && pr.photo_urls.length
+                ? `<div class="doc-photo-strip">${pr.photo_urls.map(u => `<a href="${u}" target="_blank"><img src="${u}" alt="Dokumentasi"></a>`).join('')}</div>`
+                : ''}
+            </div>
+          `).join('');
+        }
+
+        if (projects.length) {
+          html += `<h4 style="color:#86efac; margin: 18px 0 10px;">Proyek Riset Terkait (${projects.length})</h4>`;
+          html += projects.map(p => `
+            <div class="list-item-card" style="margin-bottom:8px;">
+              <div>
+                <strong>${p.title} <span style="color:#93c5fd;">[${p.status} • ${p.progress}%]</span></strong>
+                <small>Peneliti: ${p.researchers || '-'} • Biaya: ${p.funding_need || '-'}</small>
+              </div>
+              <div style="display:flex; gap:6px;">
+                ${p.readme_url ? `<a href="${p.readme_url}" target="_blank" class="save-row-btn" style="text-decoration:none;">README ↗</a>` : ''}
+                ${p.budget_url ? `<a href="${p.budget_url}" target="_blank" class="save-row-btn" style="text-decoration:none;">Anggaran ↗</a>` : ''}
+              </div>
+            </div>
+          `).join('');
+        }
+
+        if (pubs.length) {
+          html += `<h4 style="color:#fcd34d; margin: 18px 0 10px;">Publikasi &amp; Jurnal Terkait (${pubs.length})</h4>`;
+          html += pubs.map(pub => `
+            <div class="list-item-card" style="margin-bottom:8px;">
+              <div>
+                <strong>${pub.title}</strong>
+                <small>${pub.category} • By ${pub.author_name}</small>
+              </div>
+              ${pub.file_url ? `<a href="${pub.file_url}" target="_blank" class="save-row-btn" style="text-decoration:none;">Buka File ↗</a>` : ''}
+            </div>
+          `).join('');
+        }
+
+        if (delegates.length) {
+          html += `<h4 style="color:#c4b5fd; margin: 18px 0 10px;">Delegates &amp; Personel Ter-bind (${delegates.length})</h4>`;
+          html += delegates.map(d => `
+            <div class="slim-prompt-row" style="margin-bottom:6px;">
+              <div class="slim-row-left">
+                <span class="slim-aff-tag">${(d.classification || 'member').toUpperCase()}</span>
+                <span class="slim-title-text">${d.full_name} — ${d.institution}</span>
+              </div>
+              <span class="slim-date-text">${d.rank_title || 'Member'}</span>
+            </div>
+          `).join('');
+        }
+
+        outEl.innerHTML = html;
+      }
+
+      const compSelect = document.getElementById('companyDocSelect');
+      document.getElementById('companyDocFilterForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        renderCompanyDocumentation(compSelect.value);
+      });
+      compSelect.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          renderCompanyDocumentation(compSelect.value);
+        }
+      });
+
+      await loadCashflow();
+      await loadLpj();
+      await loadAffiliations();
+    });
+  </script>
+    </div>
+</body>
+</html>

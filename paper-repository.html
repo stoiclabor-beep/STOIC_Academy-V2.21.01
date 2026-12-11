@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>STOIC | Paper Repository</title>
+
+  <link rel="icon" type="image/png" href="assets/media/stoic_ico.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="paper-repository-motion.css">
+</head>
+<body>
+
+  <!-- CANVAS ANIMASI DIORAMA & ORNAMEN KATEGORI DI SISI KANAN -->
+  <canvas id="categorySceneCanvas"></canvas>
+
+  <div class="spotlight" id="spotlight"></div>
+  <div class="bg-grid"></div>
+  <canvas id="particleFieldCanvas"></canvas>
+
+  <nav class="sub-navbar">
+    <a href="division.html?page=research" class="back-btn" id="backToResearch">← Back to Research &amp; Inquiry</a>
+    <span class="division-code">02.2 / ARCHIVAL INDEX</span>
+  </nav>
+
+  <main class="page-container">
+    
+    <div class="title-and-categories-bar">
+      <h1 class="page-title">Paper Repository</h1>
+
+      <div class="category-strip" id="categoryStrip">
+        <button class="cat-pill" data-cat="waste-treatment">Waste Treatment</button>
+        <button class="cat-pill" data-cat="special-needs">Research on Children with Special Needs</button>
+        <button class="cat-pill" data-cat="functional-food">Functional Food</button>
+        <button class="cat-pill" data-cat="entrepreneurship">Entrepreneurship</button>
+        <button class="cat-pill" data-cat="energy">Energy</button>
+        <button class="cat-pill" data-cat="iot">IoT</button>
+        <button class="cat-pill" data-cat="physics-engineering">Physics and Engineering</button>
+        <button class="cat-pill" data-cat="applied-social">Applied Social Science</button>
+        <button class="cat-pill" data-cat="applied-environmental">Applied Environmental Science</button>
+        <button class="cat-pill" data-cat="applied-life">Applied Life Science</button>
+      </div>
+    </div>
+
+    <div class="repo-list" id="repoList"> 
+    </div>
+
+  </main>
+
+  <script src="paper-repository-motion.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const SUPABASE_URL = 'https://pkhvqhfjxthhrfdldrqq.supabase.co';
+      const SUPABASE_ANON_KEY = 'sb_publishable_GeUb7P-jm3HSKijAl36ZeA_rPb_c9mZ';
+      const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+      const CATEGORY_LABELS = {
+        'waste-treatment': 'Waste Treatment',
+        'special-needs': 'Special Needs Research',
+        'functional-food': 'Functional Food',
+        'entrepreneurship': 'Entrepreneurship',
+        'energy': 'Energy',
+        'iot': 'IoT',
+        'physics-engineering': 'Physics & Engineering',
+        'applied-social': 'Applied Social Science',
+        'applied-environmental': 'Applied Environmental',
+        'applied-life': 'Applied Life Science'
+      };
+
+      const repoListEl = document.getElementById('repoList');
+      const { data: papers } = await supabase
+        .from('publications')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (!papers || !papers.length) {
+        repoListEl.innerHTML = '<p style="color:#94a3b8; padding:20px 0;">Belum ada paper yang dipublikasikan.</p>';
+        return;
+      }
+
+      repoListEl.innerHTML = papers.map((p, idx) => {
+        const catSlug = p.category || 'all';
+        const catLabel = CATEGORY_LABELS[catSlug] || p.category;
+        return `
+          <a href="${p.file_url || '#'}" ${p.file_url ? 'target="_blank" rel="noopener"' : 'onclick="return false;"'} class="repo-row" data-category="${catSlug}">
+            <span class="paper-id">STOIC-${String(papers.length - idx).padStart(3, '0')}</span>
+            <div class="paper-info">
+              <h3>${p.title}</h3>
+              <p>${p.author_name}</p>
+            </div>
+            <span class="paper-domain">${catLabel}</span>
+            <span class="paper-action">${p.file_url ? 'PDF ↗' : 'NO FILE'}</span>
+          </a>
+        `;
+      }).join('');
+    });
+  </script>
+</body>
+</html>

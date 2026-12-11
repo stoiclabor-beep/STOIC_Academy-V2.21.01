@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>STOIC | Current Projects</title>
+
+  <link rel="icon" type="image/png" href="assets/media/stoic_ico.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #050505;
+      color: #ffffff;
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* ===== CANVAS DIORAMA & ORNAMEN ANIMASI KATEGORI (SAMA SEPERTI PAPER REPO) ===== */
+    #categorySceneCanvas {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 65vw;
+      height: 100vh;
+      z-index: 3;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate3d(25px, 0, 0);
+      transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1),
+                  transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+      -webkit-mask-image: radial-gradient(
+        ellipse 82% 80% at 72% 52%,
+        rgba(0, 0, 0, 1) 25%,
+        rgba(0, 0, 0, 0.65) 62%,
+        transparent 96%
+      );
+      mask-image: radial-gradient(
+        ellipse 82% 80% at 72% 52%,
+        rgba(0, 0, 0, 1) 25%,
+        rgba(0, 0, 0, 0.65) 62%,
+        transparent 96%
+      );
+    }
+
+    #categorySceneCanvas.is-visible {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+
+    .spotlight {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 8;
+      background: radial-gradient(
+        circle 440px at var(--mouse-x, 50%) var(--mouse-y, 50%),
+        rgba(var(--spot-rgb, 120, 175, 255), 0.11) 0%,
+        transparent 75%
+      );
+    }
+
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      background-image: 
+        linear-gradient(to right, rgba(255,255,255,0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px);
+      background-size: 12vw 100%;
+      pointer-events: none;
+    }
+
+    .bg-grid::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, transparent 30%, #050505 90%);
+    }
+
+    #particleFieldCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 15;
+      pointer-events: none;
+    }
+
+    /* Navbar Atas */
+    .sub-navbar {
+      position: relative;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 28px 60px 14px;
+      font-size: 12px;
+      letter-spacing: 1.5px;
+    }
+
+    .back-btn {
+      color: rgba(255, 255, 255, 0.6);
+      text-decoration: none;
+      transition: color 0.25s ease;
+    }
+
+    .back-btn:hover {
+      color: #ffffff;
+    }
+
+    .division-code {
+      color: rgba(255, 255, 255, 0.35);
+    }
+
+    /* Kontainer Utama */
+    .page-container {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      padding: 0 60px 60px;
+    }
+
+    /* ===== BARIS JUDUL + DROPDOWN FILTER KATEGORI DI SAMPINGNYA ===== */
+    .title-and-filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      margin-bottom: 32px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      opacity: 0;
+      transform: translateY(14px);
+      animation: fadeUp 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.1s forwards;
+    }
+
+    .page-title {
+      font-size: clamp(2.1rem, 3.4vw, 3rem);
+      font-weight: 400;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+
+    .filter-select-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .category-dropdown {
+      appearance: none;
+      -webkit-appearance: none;
+      background: rgba(14, 15, 20, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: rgba(255, 255, 255, 0.88);
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 400;
+      padding: 10px 42px 10px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.3s ease, background 0.3s ease;
+    }
+
+    .category-dropdown:hover,
+    .category-dropdown:focus {
+      border-color: rgba(200, 225, 255, 0.65);
+      background: rgba(22, 26, 36, 0.95);
+    }
+
+    .category-dropdown option {
+      background-color: #0d0e12;
+      color: #ffffff;
+    }
+
+    .filter-select-wrap::after {
+      content: '▾';
+      position: absolute;
+      right: 16px;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.6);
+      pointer-events: none;
+    }
+
+    /* ===== LAYOUT 2 KOLOM: KIRI (2 BANJAR PROYEK) & KANAN (BOX IDENTITAS PROYEK) ===== */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 36px;
+      align-items: start;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeUp 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.22s forwards;
+    }
+
+    /* Kolom Kiri: Daftar Proyek 2 Banjar */
+    .projects-two-columns {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      max-height: calc(100vh - 210px);
+      overflow-y: auto;
+      padding-right: 6px;
+    }
+
+    .projects-two-columns::-webkit-scrollbar {
+      width: 4px;
+    }
+    .projects-two-columns::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 4px;
+    }
+
+    .project-item-card {
+      background: rgba(13, 14, 19, 0.72);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      padding: 20px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 142px;
+      transition: border-color 0.3s ease, background 0.3s ease, transform 0.3s ease;
+    }
+
+    .project-item-card:hover {
+      border-color: rgba(255, 255, 255, 0.35);
+      background: rgba(22, 25, 34, 0.86);
+      transform: translateY(-3px);
+    }
+
+    .project-item-card.is-selected {
+      border-color: rgba(var(--spot-rgb, 175, 205, 245), 0.75);
+      background: rgba(24, 28, 38, 0.92);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+    }
+
+    .project-item-card.is-hidden {
+      display: none;
+    }
+
+    .card-top-code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      letter-spacing: 1.2px;
+      color: rgba(255, 255, 255, 0.45);
+      margin-bottom: 10px;
+    }
+
+    .card-project-name {
+      font-size: 15.5px;
+      font-weight: 400;
+      line-height: 1.38;
+      color: #ffffff;
+      margin-bottom: 14px;
+    }
+
+    .card-cat-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.8px;
+      color: rgba(190, 215, 255, 0.72);
+      text-transform: uppercase;
+    }
+
+    /* ===== KOLOM KANAN: BOX IDENTITAS PROYEK ===== */
+    .project-detail-box {
+      background: rgba(11, 12, 16, 0.82);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.82);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Bagian Atas Box: Dokumentasi Proyek Auto-Scrolling ke Kanan */
+    .doc-carousel-viewport {
+      position: relative;
+      width: 100%;
+      height: 215px;
+      overflow: hidden;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      background: #08090c;
+    }
+
+    .doc-carousel-track {
+      display: flex;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .doc-slide {
+      flex: 0 0 100%;
+      width: 100%;
+      height: 100%;
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      padding: 14px 18px;
+    }
+
+    .doc-slide img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: contrast(1.06) brightness(0.86);
+    }
+
+    .doc-slide::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(8, 9, 12, 0.88) 0%, transparent 55%);
+      pointer-events: none;
+    }
+
+    .doc-slide-caption {
+      position: relative;
+      z-index: 2;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      letter-spacing: 1px;
+      color: rgba(255, 255, 255, 0.75);
+    }
+
+    .carousel-dots {
+      position: absolute;
+      bottom: 14px;
+      right: 18px;
+      z-index: 3;
+      display: flex;
+      gap: 6px;
+    }
+
+    .carousel-dot {
+      width: 16px;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.25);
+      border: none;
+      cursor: pointer;
+      transition: background 0.3s ease, width 0.3s ease;
+    }
+
+    .carousel-dot.is-active {
+      width: 26px;
+      background: #ffffff;
+    }
+
+    /* Isi Konten di Dalam Box Identitas */
+    .detail-body {
+      padding: 24px 28px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Judul Proyek (Rata Kiri) & Kategori (Rata Kanan Sebaris, Beda Font & Ukuran) */
+    .detail-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .detail-project-title {
+      font-family: 'Inter', sans-serif;
+      font-size: 21px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      color: #ffffff;
+      text-align: left;
+    }
+
+    .detail-project-category {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 400;
+      letter-spacing: 0.8px;
+      color: rgba(195, 222, 255, 0.85);
+      text-transform: uppercase;
+      text-align: right;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Baris-Baris Metadata Proyek */
+    .meta-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 13.5px;
+      line-height: 1.55;
+    }
+
+    .meta-inline-between {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 14px;
+    }
+
+    .meta-label {
+      color: rgba(255, 255, 255, 0.48);
+      font-weight: 400;
+    }
+
+    .meta-value {
+      color: rgba(255, 255, 255, 0.9);
+      font-weight: 300;
+    }
+
+    .meta-value-strong {
+      color: #ffffff;
+      font-weight: 500;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+    }
+
+    .meta-readme-brief {
+      color: rgba(255, 255, 255, 0.72);
+      font-weight: 300;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .inline-ext-link {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.5px;
+      color: rgba(185, 220, 255, 0.9);
+      text-decoration: none;
+      white-space: nowrap;
+      border-bottom: 1px solid rgba(185, 220, 255, 0.35);
+      padding-bottom: 1px;
+      transition: color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .inline-ext-link:hover {
+      color: #ffffff;
+      border-color: #ffffff;
+    }
+
+    @keyframes fadeUp {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 1080px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+      .projects-two-columns {
+        max-height: none;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .projects-two-columns {
+        grid-template-columns: 1fr;
+      }
+      .title-and-filter-bar {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 14px;
+      }
+      .page-container, .sub-navbar {
+        padding-left: 24px;
+        padding-right: 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- CANVAS ANIMASI DIORAMA & ORNAMEN KATEGORI -->
+  <canvas id="categorySceneCanvas"></canvas>
+
+  <div class="spotlight" id="spotlight"></div>
+  <div class="bg-grid"></div>
+  <canvas id="particleFieldCanvas"></canvas>
+
+  <nav class="sub-navbar">
+    <a href="division.html?page=research" class="back-btn" id="backToResearch">← Back to Research &amp; Inquiry</a>
+    <span class="division-code">02.1 / ACTIVE TRACKS</span>
+  </nav>
+
+  <main class="page-container">
+    
+    <!-- BARIS JUDUL + DROPDOWN FILTER KATEGORI -->
+    <div class="title-and-filter-bar">
+      <h1 class="page-title">Current Project</h1>
+
+      <div class="filter-select-wrap">
+        <select id="categoryFilterDropdown" class="category-dropdown" aria-label="Filter by category">
+          <option value="all">All Categories (10)</option>
+          <option value="waste-treatment">Waste Treatment</option>
+          <option value="special-needs">Research on Children with Special Needs</option>
+          <option value="functional-food">Functional Food</option>
+          <option value="entrepreneurship">Entrepreneurship</option>
+          <option value="energy">Energy</option>
+          <option value="iot">IoT</option>
+          <option value="physics-engineering">Physics and Engineering</option>
+          <option value="applied-social">Applied Social Science</option>
+          <option value="applied-environmental">Applied Environmental Science</option>
+          <option value="applied-life">Applied Life Science</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- WORKSPACE: KIRI (2 BANJAR PROYEK) & KANAN (BOX IDENTITAS PROYEK) -->
+    <div class="workspace-grid">
+      
+      <!-- KOLOM KIRI: DAFTAR PROYEK 2 BANJAR -->
+      <div class="projects-two-columns" id="projectsListGrid"></div>
+
+      <!-- KOLOM KANAN: BOX IDENTITAS PROYEK -->
+      <aside class="project-detail-box" id="projectDetailBox">
+        
+        <!-- Bagian Atas: Dokumentasi Proyek (Auto-Scroll Kanan tiap beberapa detik) -->
+        <div class="doc-carousel-viewport" id="docCarouselViewport">
+          <div class="doc-carousel-track" id="docCarouselTrack"></div>
+          <div class="carousel-dots" id="carouselDots"></div>
+        </div>
+
+        <!-- Bagian Bawah: Identitas Lengkap Proyek -->
+        <div class="detail-body">
+          <div class="detail-header-row">
+            <h3 class="detail-project-title" id="detailTitle">Soon</h3>
+            <span class="detail-project-category" id="detailCategory">Soon</span>
+          </div>
+
+          <div class="meta-row meta-inline-between">
+            <div>
+              <span class="meta-label">Project Leader: </span>
+              <span class="meta-value-strong" id="detailLeaderName" style="color:#fbbf24;">Belum ditetapkan</span>
+            </div>
+            <div id="projectJoinActionArea"></div>
+          </div>
+
+          <div class="meta-row">
+            <span class="meta-label">Partisipan / Researchers: </span>
+            <span class="meta-value" id="detailResearchers">Soon</span>
+          </div>
+
+          <div class="meta-row">
+            <div class="meta-inline-between">
+              <span class="meta-label">Ringkasan Proyek (README):</span>
+              <a id="detailReadmeLink" href="#" target="_blank" rel="noopener" class="inline-ext-link" style="display:none;">README.md ↗</a>
+            </div>
+            <p class="meta-readme-brief" id="detailReadmeBrief">Soon</p>
+          </div>
+
+          <div class="meta-row meta-inline-between">
+            <div>
+              <span class="meta-label">Estimasi Penyelesaian: </span>
+              <span class="meta-value" id="detailDeadline">Soon</span>
+            </div>
+            <div>
+              <span class="meta-label">Kebutuhan Biaya: </span>
+              <span class="meta-value-strong" id="detailBudgetUsd">Soon</span>
+              <a id="detailBudgetLink" href="#" target="_blank" rel="noopener" class="inline-ext-link" style="display:none; margin-left:8px;">Anggaran ↗</a>
+            </div>
+          </div>
+
+          <div class="meta-row meta-inline-between">
+            <div>
+              <span class="meta-label">Basis Lokasi: </span>
+              <span class="meta-value" id="detailBase">Soon</span>
+            </div>
+            <div>
+              <span class="meta-label">Afiliasi: </span>
+              <span class="meta-value" id="detailAffiliations">Soon</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+    </div>
+
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+
+      // =====================================================================
+      // 2. PALET WARNA & DIORAMA ANIMASI TIAP KATEGORI (SAMA SEPERTI PAPER REPO)
+      // =====================================================================
+      const DEFAULT_THEME = { r: 175, g: 205, b: 245 };
+
+      const CATEGORY_THEMES = {
+        'waste-treatment':       { r: 45,  g: 212, b: 191 },
+        'special-needs':         { r: 251, g: 191, b: 36  },
+        'functional-food':       { r: 132, g: 204, b: 22  },
+        'entrepreneurship':      { r: 245, g: 158, b: 11  },
+        'energy':                { r: 56,  g: 189, b: 248 },
+        'iot':                   { r: 96,  g: 165, b: 250 },
+        'physics-engineering':   { r: 165, g: 180, b: 252 },
+        'applied-social':        { r: 251, g: 113, b: 133 },
+        'applied-environmental': { r: 52,  g: 211, b: 153 },
+        'applied-life':          { r: 192, g: 132, b: 252 }
+      };
+
+      let currentColor = { ...DEFAULT_THEME };
+      let targetColor = { ...DEFAULT_THEME };
+      let activeSceneKey = null;
+
+      const sceneCanvas = document.getElementById('categorySceneCanvas');
+      const sctx = sceneCanvas.getContext('2d');
+      let sWidth = (sceneCanvas.width = sceneCanvas.offsetWidth);
+      let sHeight = (sceneCanvas.height = sceneCanvas.offsetHeight);
+
+      window.addEventListener('resize', () => {
+        sWidth = sceneCanvas.width = sceneCanvas.offsetWidth;
+        sHeight = sceneCanvas.height = sceneCanvas.offsetHeight;
+      });
+
+      function setAtmosphereTheme(catKey) {
+        if (catKey && CATEGORY_THEMES[catKey]) {
+          activeSceneKey = catKey;
+          targetColor = { ...CATEGORY_THEMES[catKey] };
+          sceneCanvas.classList.add('is-visible');
+        } else {
+          activeSceneKey = null;
+          targetColor = { ...DEFAULT_THEME };
+          sceneCanvas.classList.remove('is-visible');
+        }
+      }
+
+      // =====================================================================
+      // 3. SYNC LANGSUNG KE SUPABASE (TABEL PROJECTS) & RENDER UI
+      // =====================================================================
+      const SUPABASE_URL = 'https://pkhvqhfjxthhrfdldrqq.supabase.co';
+      const SUPABASE_ANON_KEY = 'sb_publishable_GeUb7P-jm3HSKijAl36ZeA_rPb_c9mZ';
+      const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+      const projectsListGrid = document.getElementById('projectsListGrid');
+      const filterDropdown = document.getElementById('categoryFilterDropdown');
+      const carouselTrack = document.getElementById('docCarouselTrack');
+      const carouselDots = document.getElementById('carouselDots');
+
+      let PROJECTS_DATA = [];
+      let selectedProjectId = null;
+      let currentSlideIdx = 0;
+      let slideCount = 0;
+      let carouselTimer = null;
+
+      // Pemetaan tag dari admin.html ke key diorama & warna kategori
+      function mapTagToCategoryKey(tag) {
+        const t = (tag || '').toLowerCase();
+        if (t.includes('waste')) return 'waste-treatment';
+        if (t.includes('special')) return 'special-needs';
+        if (t.includes('food')) return 'functional-food';
+        if (t.includes('entrepreneur')) return 'entrepreneurship';
+        if (t.includes('energy')) return 'energy';
+        if (t.includes('iot')) return 'iot';
+        if (t.includes('physics') || t.includes('eng')) return 'physics-engineering';
+        if (t.includes('social')) return 'applied-social';
+        if (t.includes('environ')) return 'applied-environmental';
+        if (t.includes('life') || t.includes('bio')) return 'applied-life';
+        return 'physics-engineering';
+      }
+
+      function startDocAutoScroll(totalSlides) {
+        if (carouselTimer) clearInterval(carouselTimer);
+        currentSlideIdx = 0;
+        slideCount = totalSlides;
+        carouselTrack.style.transform = `translateX(0%)`;
+
+        if (totalSlides <= 1) return;
+
+        carouselTimer = setInterval(() => {
+          currentSlideIdx = (currentSlideIdx + 1) % slideCount;
+          updateCarouselPosition();
+        }, 3500);
+      }
+
+      function updateCarouselPosition() {
+        carouselTrack.style.transform = `translateX(-${currentSlideIdx * 100}%)`;
+        const dots = carouselDots.querySelectorAll('.carousel-dot');
+        dots.forEach((d, i) => d.classList.toggle('is-active', i === currentSlideIdx));
+      }
+
+      function populateProjectDetailBox(project) {
+        if (!project) return;
+        selectedProjectId = project.id;
+
+        document.querySelectorAll('.project-item-card').forEach((card) => {
+          card.classList.toggle('is-selected', card.dataset.projectId === String(project.id));
+        });
+
+        setAtmosphereTheme(project.categoryKey);
+
+        const theme = CATEGORY_THEMES[project.categoryKey] || DEFAULT_THEME;
+        carouselTrack.innerHTML = '';
+        carouselDots.innerHTML = '';
+
+        project.docs.forEach((doc, idx) => {
+          const slide = document.createElement('div');
+          slide.className = 'doc-slide';
+          slide.style.background = `radial-gradient(circle at 70% 35%, rgba(${theme.r}, ${theme.g}, ${theme.b}, 0.25), rgba(10, 12, 18, 0.95) 75%)`;
+
+          if (doc.src) {
+            const img = document.createElement('img');
+            img.src = doc.src;
+            img.alt = doc.caption;
+            img.onerror = function () { this.style.display = 'none'; };
+            slide.appendChild(img);
+          }
+
+          const cap = document.createElement('span');
+          cap.className = 'doc-slide-caption';
+          cap.textContent = doc.caption;
+          slide.appendChild(cap);
+          carouselTrack.appendChild(slide);
+
+          const dot = document.createElement('button');
+          dot.className = 'carousel-dot' + (idx === 0 ? ' is-active' : '');
+          dot.setAttribute('aria-label', `Slide ${idx + 1}`);
+          dot.addEventListener('click', () => {
+            currentSlideIdx = idx;
+            updateCarouselPosition();
+            clearInterval(carouselTimer);
+            carouselTimer = setInterval(() => {
+              currentSlideIdx = (currentSlideIdx + 1) % slideCount;
+              updateCarouselPosition();
+            }, 3500);
+          });
+          carouselDots.appendChild(dot);
+        });
+
+        startDocAutoScroll(project.docs.length);
+
+        document.getElementById('detailTitle').textContent = project.title;
+        document.getElementById('detailCategory').textContent = project.categoryLabel;
+        document.getElementById('detailResearchers').textContent = project.researchers;
+        document.getElementById('detailReadmeBrief').textContent = project.readmeBrief;
+
+        const readmeLink = document.getElementById('detailReadmeLink');
+        readmeLink.href = project.readmeUrl || '#';
+        readmeLink.style.display = project.readmeUrl ? 'inline-block' : 'none';
+
+        document.getElementById('detailDeadline').textContent = project.deadline;
+        document.getElementById('detailBudgetUsd').textContent = project.budgetUsd;
+
+        const budgetLink = document.getElementById('detailBudgetLink');
+        budgetLink.href = project.budgetSheetUrl || '#';
+        budgetLink.style.display = project.budgetSheetUrl ? 'inline-block' : 'none';
+
+        document.getElementById('detailBase').textContent = project.base;
+        document.getElementById('detailAffiliations').textContent = project.affiliations;
+        //buat apply//
+        // Render Info Leader & Tombol Apply / Claim Founding Leader
+        const leaderEl = document.getElementById('detailLeaderName');
+        const actionArea = document.getElementById('projectJoinActionArea');
+        if (leaderEl) {
+          leaderEl.textContent = project.leaderName || 'Open (Belum Ada Ketua)';
+        }
+        if (actionArea) {
+          renderProjectActionBtn(project, actionArea);
+        }
+      }
+      async function renderProjectActionBtn(project, container) {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session?.user) {
+          container.innerHTML = `<a href="home.html" class="inline-ext-link">Login to Join →</a>`;
+          return;
+        }
+        const uid = session.user.id;
+
+        if (String(project.leaderId || '') === String(uid)) {
+          container.innerHTML = `<span style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#fbbf24;">★ Anda Ketua Proyek Ini</span>`;
+          return;
+        }
+
+        // Cek apakah sudah anggota atau sudah punya lamaran pending
+        const { data: existingMember } = await supabase
+          .from('project_members')
+          .select('member_role')
+          .eq('project_id', project.id)
+          .eq('user_id', uid)
+          .maybeSingle();
+
+        if (existingMember) {
+          container.innerHTML = `<span style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#6ee7b7;">✓ Terdaftar (${existingMember.member_role.toUpperCase()})</span>`;
+          return;
+        }
+
+        const { data: existingReq } = await supabase
+          .from('project_invitations')
+          .select('status, proposed_role')
+          .eq('project_id', project.id)
+          .eq('invitee_id', uid)
+          .eq('status', 'pending')
+          .maybeSingle();
+
+        if (existingReq) {
+          container.innerHTML = `<span style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#93c5fd;">⏳ Menunggu ACC (${existingReq.proposed_role.toUpperCase()})</span>`;
+          return;
+        }
+
+        const hasLeader = Boolean(project.leaderId);
+        const btnLabel = hasLeader ? '+ Apply to Join Team' : '★ Claim Founding Leader';
+        const proposedRole = hasLeader ? 'member' : 'leader';
+
+        container.innerHTML = `
+          <button type="button" id="applyProjDynamicBtn" style="font-family:'JetBrains Mono',monospace; font-size:11px; padding:6px 12px; border:1px solid rgba(147,197,253,0.55); background:rgba(147,197,253,0.12); color:#fff; cursor:pointer;">
+            ${btnLabel}
+          </button>
+        `;
+
+        document.getElementById('applyProjDynamicBtn').addEventListener('click', async () => {
+          const note = window.prompt(
+            hasLeader
+              ? `Tulis peran/keahlian singkat Anda untuk bergabung ke "${project.title}":`
+              : `Ajukan diri sebagai Founding Leader untuk "${project.title}" (tulis alasan singkat):`
+          );
+          if (note === null) return;
+
+          if (!hasLeader) {
+            // Jika belum ada ketua sama sekali, langsung tetapkan Founding Leader & masukkan ke roster
+            const { data: prof } = await supabase.from('profiles').select('full_name').eq('id', uid).single();
+            const myName = prof?.full_name || 'Founding Leader';
+
+            await supabase.from('project_members').upsert({
+              project_id: project.id,
+              user_id: uid,
+              member_role: 'leader'
+            }, { onConflict: 'project_id,user_id' });
+
+            await supabase.from('projects').update({
+              leader_id: uid,
+              leader_name: myName
+            }).eq('id', project.id);
+
+            project.leaderId = uid;
+            project.leaderName = myName;
+            document.getElementById('detailLeaderName').textContent = myName;
+            renderProjectActionBtn(project, container);
+          } else {
+            // Kirim lamaran ke ketua aktif untuk di-ACC di Dashboard
+            await supabase.from('project_invitations').insert({
+              project_id: project.id,
+              invitee_id: uid,
+              invited_by: uid,
+              direction: 'apply',
+              proposed_role: proposedRole,
+              message: note.trim() || null,
+              status: 'pending'
+            });
+            renderProjectActionBtn(project, container);
+          }
+        });
+      }
+
+      function renderProjectsList(list) {
+        projectsListGrid.innerHTML = '';
+
+        if (!list.length) {
+          projectsListGrid.innerHTML = `<p style="color:rgba(255,255,255,0.45); font-size:13px; grid-column:1/-1;">Belum ada project aktif di database. Silakan upload atau ACC via Admin Command Center.</p>`;
+          return;
+        }
+
+        list.forEach((proj, index) => {
+          const card = document.createElement('article');
+          card.className = 'project-item-card';
+          card.dataset.projectId = String(proj.id);
+          card.dataset.category = proj.categoryKey;
+
+          const displayCode = `PRJ-${String(index + 1).padStart(2, '0')} // ${proj.status.toUpperCase()}`;
+
+          card.innerHTML = `
+            <div>
+              <div class="card-top-code">${displayCode}</div>
+              <h3 class="card-project-name">${proj.title}</h3>
+            </div>
+            <div class="card-cat-tag">${proj.categoryLabel}</div>
+          `;
+
+          card.addEventListener('mouseenter', () => populateProjectDetailBox(proj));
+          card.addEventListener('click', () => populateProjectDetailBox(proj));
+
+          projectsListGrid.appendChild(card);
+        });
+
+        populateProjectDetailBox(list[0]);
+      }
+
+      async function fetchLiveProjects() {
+        const { data, error } = await supabase
+        .from('projects')
+        .select('*')
+        .eq('entry_type', 'research')
+        .order('created_at', { ascending: false });
+        if (error || !data) {
+          renderProjectsList([]);
+          return;
+        }
+
+        PROJECTS_DATA = data.map((row) => ({
+          id: row.id,
+          title: row.title || 'Untitled Project',
+          status: row.status || 'In Progress',
+          categoryKey: mapTagToCategoryKey(row.tag),
+          categoryLabel: row.tag || 'RESEARCH',
+          leaderId: row.leader_id || null,
+          leaderName: row.leader_name || '',
+          researchers: row.researchers || '—',
+          readmeBrief: row.readme_summary || '—',
+          readmeUrl: row.readme_url || '',
+          deadline: row.est_completion || '—',
+          budgetUsd: row.funding_need || '$0 USD',
+          budgetSheetUrl: row.budget_url || '',
+          base: row.base_location || '—',
+          affiliations: row.affiliations || '—',
+          docs: [
+            {
+              src: row.preview_image_url || '',
+              caption: row.fig_caption || `FIG 01 — ${row.title}`
+            }
+          ]
+        }));
+
+        renderProjectsList(PROJECTS_DATA);
+      }
+
+      filterDropdown.addEventListener('change', (e) => {
+        const chosenCat = e.target.value;
+        let firstVisibleProj = null;
+
+        document.querySelectorAll('.project-item-card').forEach((card) => {
+          const match = chosenCat === 'all' || card.dataset.category === chosenCat;
+          card.classList.toggle('is-hidden', !match);
+          if (match && !firstVisibleProj) {
+            firstVisibleProj = PROJECTS_DATA.find((p) => String(p.id) === card.dataset.projectId);
+          }
+        });
+
+        if (firstVisibleProj) {
+          populateProjectDetailBox(firstVisibleProj);
+        }
+      });
+
+      fetchLiveProjects();
+
+      // =====================================================================
+      // 4. RENDERER DIORAMA & ORNAMEN TIAP KATEGORI (SAMA SEPERTI PAPER REPO)
+      // =====================================================================
+      function drawLayeredHills(ctx, w, h, rgb, t) {
+        const sunX = w * 0.72;
+        const sunY = h * 0.36;
+        const skyGlow = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, w * 0.55);
+        skyGlow.addColorStop(0, `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.16)`);
+        skyGlow.addColorStop(0.5, `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.04)`);
+        skyGlow.addColorStop(1, 'rgba(5, 5, 5, 0)');
+        ctx.fillStyle = skyGlow;
+        ctx.fillRect(0, 0, w, h);
+
+        const layers = [
+          { baseH: 0.62, amp: 48, freq: 0.0045, phase: 0.5, alpha: 0.10, drift: 0.15 },
+          { baseH: 0.72, amp: 36, freq: 0.0065, phase: 2.1, alpha: 0.16, drift: 0.28 },
+          { baseH: 0.82, amp: 24, freq: 0.0090, phase: 4.0, alpha: 0.24, drift: 0.45 }
+        ];
+
+        layers.forEach((L, idx) => {
+          ctx.beginPath();
+          ctx.moveTo(0, h);
+          for (let x = 0; x <= w; x += 14) {
+            const wave = Math.sin(x * L.freq + L.phase + t * 0.0004 * L.drift) * L.amp
+                       + Math.cos(x * L.freq * 1.8 - L.phase) * (L.amp * 0.35);
+            ctx.lineTo(x, h * L.baseH + wave);
+          }
+          ctx.lineTo(w, h);
+          ctx.closePath();
+
+          ctx.fillStyle = `rgba(${Math.floor(rgb.r * 0.22)}, ${Math.floor(rgb.g * 0.22)}, ${Math.floor(rgb.b * 0.22)}, ${L.alpha + 0.35})`;
+          ctx.fill();
+
+          ctx.strokeStyle = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${L.alpha + 0.12})`;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          if (idx === 1) {
+            const mistY = h * 0.69 + Math.sin(t * 0.001) * 8;
+            const mistGrad = ctx.createLinearGradient(0, mistY - 25, 0, mistY + 35);
+            mistGrad.addColorStop(0, 'rgba(5,5,5,0)');
+            mistGrad.addColorStop(0.5, `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.07)`);
+            mistGrad.addColorStop(1, 'rgba(5,5,5,0)');
+            ctx.fillStyle = mistGrad;
+            ctx.fillRect(0, mistY - 25, w, 60);
+          }
+        });
+      }
+
+      function renderCategoryOrnament(ctx, w, h, catKey, rgb, t) {
+        if (!catKey) return;
+        drawLayeredHills(ctx, w, h, rgb, t);
+
+        const cx = w * 0.72;
+        const cy = h * 0.44;
+        const strokeMain = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.34)`;
+        const strokeSoft = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.15)`;
+        const fillGlow   = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.07)`;
+
+        ctx.save();
+
+        switch (catKey) {
+          case 'waste-treatment': {
+            for (let i = 0; i < 3; i++) {
+              const rx = cx - 90 + i * 75;
+              const rw = 48;
+              const rh = 130 + (i % 2) * 35;
+              const ry = h * 0.66 - rh;
+              ctx.strokeStyle = strokeMain;
+              ctx.fillStyle = fillGlow;
+              ctx.strokeRect(rx, ry, rw, rh);
+              ctx.fillRect(rx, ry, rw, rh);
+            }
+            for (let r = 0; r < 4; r++) {
+              const radius = ((t * 0.04 + r * 45) % 180) + 20;
+              const alpha = (1 - radius / 200) * 0.3;
+              ctx.beginPath();
+              ctx.ellipse(cx, h * 0.72, radius * 1.4, radius * 0.35, 0, 0, Math.PI * 2);
+              ctx.strokeStyle = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`;
+              ctx.stroke();
+            }
+            break;
+          }
+          case 'special-needs': {
+            for (let i = 0; i < 4; i++) {
+              const rad = 55 + i * 34 + Math.sin(t * 0.002 + i) * 6;
+              ctx.beginPath();
+              ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+              ctx.strokeStyle = i % 2 === 0 ? strokeMain : strokeSoft;
+              ctx.stroke();
+            }
+            break;
+          }
+          case 'functional-food': {
+            const hexR = 34;
+            const offsets = [[0,0],[0,-59.5],[0,59.5],[51.7,-29.9],[51.7,29.9],[-51.7,-29.9],[-51.7,29.9]];
+            offsets.forEach(([ox, oy], idx) => {
+              const pulse = Math.sin(t * 0.002 + idx) * 3;
+              ctx.beginPath();
+              for (let s = 0; s < 6; s++) {
+                const a = (Math.PI / 3) * s;
+                const px = cx + ox + Math.cos(a) * (hexR + pulse);
+                const py = cy + oy + Math.sin(a) * (hexR + pulse);
+                if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+              }
+              ctx.closePath();
+              ctx.strokeStyle = idx === 0 ? strokeMain : strokeSoft;
+              ctx.fillStyle = fillGlow;
+              ctx.fill();
+              ctx.stroke();
+            });
+            break;
+          }
+          case 'entrepreneurship': {
+            for (let i = 0; i < 6; i++) {
+              const sw = 32, sh = 40 + i * 26;
+              const sx = cx - 110 + i * 38;
+              const sy = h * 0.72 - sh + Math.sin(t * 0.002 + i * 0.6) * 4;
+              ctx.fillStyle = fillGlow;
+              ctx.strokeStyle = i === 5 ? strokeMain : strokeSoft;
+              ctx.fillRect(sx, sy, sw, sh);
+              ctx.strokeRect(sx, sy, sw, sh);
+            }
+            break;
+          }
+          case 'energy': {
+            const towerX = cx + 20, towerTopY = cy - 25, towerBotY = h * 0.74;
+            ctx.beginPath();
+            ctx.moveTo(towerX - 5, towerBotY);
+            ctx.lineTo(towerX - 2, towerTopY);
+            ctx.lineTo(towerX + 2, towerTopY);
+            ctx.lineTo(towerX + 5, towerBotY);
+            ctx.strokeStyle = strokeMain;
+            ctx.stroke();
+            for (let b = 0; b < 3; b++) {
+              const angle = t * 0.0018 + (b * Math.PI * 2) / 3;
+              ctx.beginPath();
+              ctx.moveTo(towerX, towerTopY);
+              ctx.lineTo(towerX + Math.cos(angle) * 115, towerTopY + Math.sin(angle) * 115);
+              ctx.strokeStyle = strokeMain;
+              ctx.stroke();
+            }
+            break;
+          }
+          case 'iot': {
+            const tx = cx, ty = cy - 30;
+            ctx.beginPath();
+            ctx.moveTo(tx - 24, h * 0.74);
+            ctx.lineTo(tx, ty);
+            ctx.lineTo(tx + 24, h * 0.74);
+            ctx.strokeStyle = strokeMain;
+            ctx.stroke();
+            for (let wv = 0; wv < 4; wv++) {
+              const rad = ((t * 0.05 + wv * 45) % 180) + 15;
+              const op = (1 - rad / 195) * 0.4;
+              ctx.beginPath();
+              ctx.arc(tx, ty, rad, Math.PI * 1.15, Math.PI * 1.85);
+              ctx.strokeStyle = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${op})`;
+              ctx.stroke();
+            }
+            break;
+          }
+          case 'physics-engineering': {
+            function drawGear(gx, gy, outerR, teeth, rot) {
+              ctx.beginPath();
+              for (let i = 0; i < teeth * 2; i++) {
+                const r = i % 2 === 0 ? outerR : outerR - 9;
+                const a = rot + (i * Math.PI) / teeth;
+                const px = gx + Math.cos(a) * r;
+                const py = gy + Math.sin(a) * r;
+                if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+              }
+              ctx.closePath();
+              ctx.strokeStyle = strokeMain;
+              ctx.fillStyle = fillGlow;
+              ctx.fill();
+              ctx.stroke();
+            }
+            drawGear(cx - 35, cy - 15, 68, 12, t * 0.0008);
+            drawGear(cx + 62, cy + 42, 46, 9, -t * 0.0011 + 0.3);
+            break;
+          }
+          case 'applied-social': {
+            for (let arc = 1; arc <= 4; arc++) {
+              ctx.beginPath();
+              ctx.ellipse(cx, cy + 35, 55 * arc, 22 * arc, 0, 0, Math.PI);
+              ctx.strokeStyle = arc % 2 === 0 ? strokeMain : strokeSoft;
+              ctx.stroke();
+            }
+            break;
+          }
+          case 'applied-environmental': {
+            const peakX = cx + 10, peakY = cy - 75;
+            ctx.beginPath();
+            ctx.moveTo(peakX - 150, h * 0.72);
+            ctx.lineTo(peakX - 45, peakY + 35);
+            ctx.lineTo(peakX, peakY);
+            ctx.lineTo(peakX + 55, peakY + 42);
+            ctx.lineTo(peakX + 165, h * 0.72);
+            ctx.closePath();
+            ctx.fillStyle = fillGlow;
+            ctx.strokeStyle = strokeMain;
+            ctx.fill();
+            ctx.stroke();
+            break;
+          }
+          case 'applied-life': {
+            const heightSpan = 230, topY = cy - heightSpan / 2, steps = 18;
+            for (let i = 0; i <= steps; i++) {
+              const prog = i / steps;
+              const y = topY + prog * heightSpan;
+              const phase = prog * Math.PI * 3 + t * 0.0022;
+              const x1 = cx + Math.sin(phase) * 52;
+              const x2 = cx + Math.sin(phase + Math.PI) * 52;
+              ctx.beginPath();
+              ctx.moveTo(x1, y);
+              ctx.lineTo(x2, y);
+              ctx.strokeStyle = strokeSoft;
+              ctx.stroke();
+              ctx.beginPath();
+              ctx.arc(x1, y, 3.2, 0, Math.PI * 2);
+              ctx.arc(x2, y, 3.2, 0, Math.PI * 2);
+              ctx.fillStyle = strokeMain;
+              ctx.fill();
+            }
+            break;
+          }
+        }
+        ctx.restore();
+      }
+
+      // =====================================================================
+      // 5. SISTEM PARTIKEL MAGNETIK & SPOTLIGHT KURSOR
+      // =====================================================================
+      const spotlight = document.getElementById('spotlight');
+      const canvas = document.getElementById('particleFieldCanvas');
+      const ctx = canvas.getContext('2d');
+      let width = (canvas.width = window.innerWidth);
+      let height = (canvas.height = window.innerHeight);
+
+      window.addEventListener('resize', () => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      });
+
+      const mouse = { x: -9999, y: -9999, active: false };
+
+      document.addEventListener('mousemove', (e) => {
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+        mouse.active = true;
+        if (spotlight) {
+          spotlight.style.setProperty('--mouse-x', `${e.clientX}px`);
+          spotlight.style.setProperty('--mouse-y', `${e.clientY}px`);
+        }
+      });
+
+      document.addEventListener('mouseleave', () => {
+        mouse.active = false;
+      });
+
+      document.getElementById('backToResearch').addEventListener('click', () => {
+        sessionStorage.setItem('stoic_particle_exit_dir', 'right');
+      });
+
+      const exitSide = sessionStorage.getItem('stoic_particle_exit_dir') || 'left';
+      const spawnFromRight = exitSide === 'right';
+      const flowDir = spawnFromRight ? -1 : 1;
+
+      const TOTAL_PARTICLES = 155;
+      const MAGNETIC_COUNT = 48;
+      const particles = [];
+
+      for (let i = 0; i < TOTAL_PARTICLES; i++) {
+        const isMagnetic = i < MAGNETIC_COUNT;
+        const startX = spawnFromRight
+          ? width + 20 + Math.random() * 280
+          : -20 - Math.random() * 280;
+        const startY = Math.random() * height;
+
+        const clusterAngle = Math.random() * Math.PI * 2;
+        const clusterRadius = Math.pow(Math.random(), 1.8) * 18;
+
+        particles.push({
+          x: startX,
+          y: startY,
+          baseSpeed: (1.1 + Math.random() * 1.3) * flowDir,
+          entryBoost: (8 + Math.random() * 6) * flowDir,
+          wavePhase: Math.random() * Math.PI * 2,
+          waveAmp: 0.25 + Math.random() * 0.4,
+          size: isMagnetic ? (Math.random() * 1.35 + 0.95) : (Math.random() * 1.1 + 0.7),
+          alpha: isMagnetic ? (0.48 + Math.random() * 0.35) : (0.18 + Math.random() * 0.22),
+          isMagnetic: isMagnetic,
+          clusterOffsetX: Math.cos(clusterAngle) * clusterRadius,
+          clusterOffsetY: Math.sin(clusterAngle) * clusterRadius,
+          stickEase: 0.08 + Math.random() * 0.08,
+          jitterPhase: Math.random() * Math.PI * 2
+        });
+      }
+
+      function animate(time) {
+        currentColor.r += (targetColor.r - currentColor.r) * 0.06;
+        currentColor.g += (targetColor.g - currentColor.g) * 0.06;
+        currentColor.b += (targetColor.b - currentColor.b) * 0.06;
+
+        const rInt = Math.round(currentColor.r);
+        const gInt = Math.round(currentColor.g);
+        const bInt = Math.round(currentColor.b);
+
+        document.documentElement.style.setProperty('--spot-rgb', `${rInt}, ${gInt}, ${bInt}`);
+
+        sctx.clearRect(0, 0, sWidth, sHeight);
+        renderCategoryOrnament(sctx, sWidth, sHeight, activeSceneKey, { r: rInt, g: gInt, b: bInt }, time);
+
+        ctx.clearRect(0, 0, width, height);
+
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          p.entryBoost *= 0.95;
+
+          let isSticking = false;
+          if (p.isMagnetic && mouse.active) {
+            const dx = mouse.x - p.x;
+            const dy = mouse.y - p.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+
+            if (dist < 220) {
+              isSticking = true;
+              const targetX = mouse.x + p.clusterOffsetX + Math.cos(time * 0.008 + p.jitterPhase) * 1.8;
+              const targetY = mouse.y + p.clusterOffsetY + Math.sin(time * 0.008 + p.jitterPhase) * 1.8;
+              p.x += (targetX - p.x) * p.stickEase;
+              p.y += (targetY - p.y) * p.stickEase;
+            }
+          }
+
+          if (!isSticking) {
+            p.x += p.baseSpeed + p.entryBoost;
+            p.y += Math.sin(time * 0.0015 + p.wavePhase) * p.waveAmp;
+
+            if (flowDir === -1 && p.x < -30) {
+              p.x = width + 20 + Math.random() * 60;
+              p.y = Math.random() * height;
+            } else if (flowDir === 1 && p.x > width + 30) {
+              p.x = -20 - Math.random() * 60;
+              p.y = Math.random() * height;
+            }
+          }
+
+          const finalAlpha = isSticking ? Math.min(0.95, p.alpha + 0.3) : p.alpha;
+          const boost = isSticking ? 25 : 0;
+          ctx.fillStyle = `rgba(${Math.min(255, rInt + boost)}, ${Math.min(255, gInt + boost)}, ${Math.min(255, bInt + boost)}, ${finalAlpha})`;
+          ctx.fillRect(p.x, p.y, p.size, p.size);
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      requestAnimationFrame(animate);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>STOIC | Investigator Profile</title>
+  <link rel="icon" type="image/png" href="assets/media/stoic_ico.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #07090e;
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      background-image: linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+      background-size: 36px 36px;
+      pointer-events: none;
+      z-index: 0;
+    }
+    #bgParticleCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(7, 9, 14, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      padding: 14px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .topbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: #fff;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+    .topbar-brand img { width: 28px; height: 28px; object-fit: contain; }
+    .nav-btn {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.04);
+      color: #e2e8f0;
+      text-decoration: none;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .nav-btn:hover { background: #fff; color: #07090e; }
+
+    .profile-container {
+      position: relative;
+      z-index: 2;
+      max-width: 1120px;
+      margin: 28px auto 64px;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .profile-container { grid-template-columns: 1fr; }
+    }
+
+    /* LEFT COLUMN: DIGITAL ID CARD */
+    .id-card-shell {
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 20px;
+      overflow: hidden;
+      background: #0b0e14;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+    }
+    .id-banner {
+      height: 124px;
+      width: 100%;
+      position: relative;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      background-size: cover;
+      background-position: center;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    .id-banner::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(11,14,20,0.95) 0%, transparent 65%);
+    }
+    .id-body {
+      padding: 0 22px 24px;
+      margin-top: -42px;
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .avatar-frame {
+      width: 82px;
+      height: 82px;
+      border-radius: 18px;
+      padding: 3px;
+      background: rgba(255,255,255,0.18);
+    }
+    .avatar-frame img {
+      width: 100%;
+      height: 100%;
+      border-radius: 15px;
+      object-fit: cover;
+      background: #0f172a;
+    }
+    .avatar-frame.border-cyber-cyan { background: linear-gradient(135deg, #06b6d4, #3b82f6); box-shadow: 0 0 20px rgba(6,182,212,0.45); }
+    .avatar-frame.border-solar-gold { background: linear-gradient(135deg, #f59e0b, #fde047, #d97706); box-shadow: 0 0 22px rgba(245,158,11,0.45); }
+    .avatar-frame.border-emerald-matrix { background: linear-gradient(135deg, #10b981, #34d399); box-shadow: 0 0 20px rgba(16,185,129,0.45); }
+    .avatar-frame.border-crimson-council { background: linear-gradient(135deg, #ef4444, #f43f5e, #991b1b); box-shadow: 0 0 22px rgba(239,68,68,0.5); }
+
+    .stoic-id-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: #93c5fd;
+      background: rgba(15,23,42,0.9);
+      border: 1px solid rgba(147,197,253,0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 500;
+      background: rgba(147, 197, 253, 0.12);
+      border: 1px solid rgba(147, 197, 253, 0.3);
+      color: #e2e8f0;
+    }
+    .meta-table {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      font-size: 12.5px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+      padding-top: 14px;
+    }
+    .meta-row { display: flex; justify-content: space-between; gap: 12px; }
+    .meta-row span { color: #94a3b8; flex-shrink: 0; }
+    .meta-row strong { text-align: right; color: #f8fafc; }
+
+    /* RIGHT COLUMN: PORTFOLIO, CV & PUBLICATIONS */
+    .right-stack { display: flex; flex-direction: column; gap: 20px; }
+    .panel-card {
+      background: rgba(13, 17, 26, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 18px;
+      padding: 22px;
+    }
+    .panel-title {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: #93c5fd;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .cv-item {
+      background: rgba(255,255,255,0.025);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .cv-type {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(147,197,253,0.14);
+      color: #93c5fd;
+      border: 1px solid rgba(147,197,253,0.28);
+      align-self: flex-start;
+      text-transform: uppercase;
+    }
+    .skill-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .skill-tag {
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: #cbd5e1;
+    }
+    .empty-state { font-size: 13px; color: #64748b; }
+    .id-bio-box {
+      font-size: 12.5px;
+      color: #cbd5e1;
+      line-height: 1.5;
+      margin-top: 6px;
+      text-align: left;
+      word-break: break-word;
+    }
+    .social-link-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 7px;
+      width: 100%;
+      margin-top: 8px;
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      text-align: left;
+      text-decoration: none;
+      color: #93c5fd;
+      background: rgba(147, 197, 253, 0.1);
+      border: 1px solid rgba(147, 197, 253, 0.3);
+      transition: background 0.18s ease, transform 0.18s ease;
+    }
+    .social-link-pill:hover {
+      background: rgba(147, 197, 253, 0.2);
+      transform: translateY(-1px);
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <canvas id="bgParticleCanvas"></canvas> 
+
+  <header class="topbar">
+    <a href="home.html" class="topbar-brand">
+      <img src="assets/media/stoic_main_logo.png" alt="STOIC">
+      <span>STOIC DIRECTORY</span>
+    </a>
+    <div style="display:flex; gap:10px;">
+      <a href="dashboard.html" class="nav-btn">My Workspace</a>
+      <button type="button" onclick="history.back()" class="nav-btn">← Back</button>
+    </div>
+  </header>
+
+  <main class="profile-container" id="profileMain" style="display:none;">
+    <!-- KIRI: ID CARD -->
+    <aside class="id-card-shell">
+      <div class="id-banner" id="profBanner"></div>
+      <div class="id-body">
+        <div style="display:flex; align-items:flex-end; justify-content:space-between; gap:10px;">
+          <div class="avatar-frame" id="profAvatarFrame">
+            <img id="profAvatar" src="assets/media/stoic_main_logo.png" alt="Avatar">
+          </div>
+          <span class="stoic-id-pill" id="profStoicId">STOIC-ID</span>
+        </div>
+
+        <div>
+          <h1 id="profFullName" style="font-size:20px; font-weight:700; color:#fff;">Loading...</h1>
+          <div id="profExpertise" style="font-size:13px; color:#93c5fd; font-weight:500; margin-top:2px;">-</div>
+          <div id="profRegion" style="font-size:12px; color:#94a3b8; margin-top:2px;">Region: -</div>
+          <p id="profBio" class="id-bio-box" style="display:none;"></p>
+          <div id="profSocialWrap" style="display:none;"></div>
+        </div>
+
+        <div class="badge-row" id="profBadgesRow"></div>
+
+        <div id="profRoleBanner" style="padding:10px 14px; border-radius:10px; font-size:12px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.2);">
+          <strong id="profRoleTitle">MEMBER</strong>
+          <div id="profRoleSub">Verified Student Investigator</div>
+        </div>
+
+        <div class="meta-table">
+          <div class="meta-row"><span id="profOrgLabel">Institution</span><strong id="profOrgValue">-</strong></div>
+          <div class="meta-row"><span>Birthday</span><strong id="profBirthday">-</strong></div>
+          <div class="meta-row"><span>Hobby</span><strong id="profHobby">-</strong></div>
+          <div class="meta-row"><span>Dream</span><strong id="profDream">-</strong></div>
+          <div class="meta-row"><span>Merit Points</span><strong id="profMerit" style="color:#fcd34d;">0 PTS</strong></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- KANAN: CV CONTRIBUTIONS & RESEARCH TRACK RECORD -->
+    <section class="right-stack">
+      <div class="panel-card">
+        <div class="panel-title">
+          <span>Verified Contributions &amp; Experience (CV)</span>
+          <span id="cvCountPill">0 ITEMS</span>
+        </div>
+        <div id="profContributionsList" style="display:flex; flex-direction:column; gap:12px;"></div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-title">
+          <span>Research Projects &amp; Tracks</span>
+          <span id="projCountPill">0 PROJECTS</span>
+        </div>
+        <div id="profProjectsList" style="display:flex; flex-direction:column; gap:10px;"></div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-title">
+          <span>Published Papers &amp; Articles</span>
+          <span id="pubCountPill">0 WORKS</span>
+        </div>
+        <div id="profPublicationsList" style="display:flex; flex-direction:column; gap:10px;"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="profileStateMsg" style="text-align:center; padding:80px 20px; color:#94a3b8; position:relative; z-index:1;">
+    Loading Investigator Profile...
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const SUPABASE_URL = 'https://pkhvqhfjxthhrfdldrqq.supabase.co';
+      const SUPABASE_ANON_KEY = 'sb_publishable_GeUb7P-jm3HSKijAl36ZeA_rPb_c9mZ';
+      const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+      const esc = (s) => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+      const BANNER_PRESETS = {
+        obsidian: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)',
+        nebula: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 55%, #0f172a 100%)',
+        emerald: 'linear-gradient(135deg, #064e3b 0%, #065f46 55%, #090d16 100%)',
+        crimson: 'linear-gradient(135deg, #450a0a 0%, #7f1d1d 55%, #090d16 100%)',
+        aurum: 'linear-gradient(135deg, #451a03 0%, #78350f 55%, #0f172a 100%)'
+      };
+
+      const BADGE_MAP = {
+        verified_member: '[BDG-01] Verified Investigator',
+        active_researcher: '[BDG-02] Active Researcher',
+        published_scholar: '[BDG-03] Published Scholar',
+        editorial_voice: '[BDG-04] Editorial Contributor',
+        merit_500: '[BDG-05] 500+ Merit Honor',
+        council_mentor: '[BDG-06] Mentor / Council'
+      };
+
+      const params = new URLSearchParams(window.location.search);
+      const stoicIdParam = params.get('id');
+      const uidParam = params.get('uid');
+      const nameParam = params.get('name');
+
+      let query = supabase.from('profiles').select('*');
+      if (stoicIdParam) query = query.eq('stoic_id', stoicIdParam);
+      else if (uidParam) query = query.eq('id', uidParam);
+      else if (nameParam) query = query.ilike('full_name', nameParam);
+      else {
+        document.getElementById('profileStateMsg').textContent = 'Parameter profil tidak ditemukan.';
+        return;
+      }
+
+      const { data: prof, error } = await query.limit(1).maybeSingle();
+      if (error || !prof) {
+        document.getElementById('profileStateMsg').textContent = 'Profil anggota tidak ditemukan di direktori STOIC.';
+        return;
+      }
+
+      document.title = `STOIC | ${prof.full_name || 'Member Profile'}`;
+      document.getElementById('profileStateMsg').style.display = 'none';
+      document.getElementById('profileMain').style.display = 'grid';
+
+      // Banner & Avatar
+      const bannerEl = document.getElementById('profBanner');
+      bannerEl.style.backgroundImage = prof.banner_url
+        ? `url('${prof.banner_url}')`
+        : (BANNER_PRESETS[prof.banner_bg] || BANNER_PRESETS.obsidian);
+
+      document.getElementById('profAvatarFrame').className = `avatar-frame border-${prof.avatar_border || 'default'}`;
+      document.getElementById('profAvatar').src = prof.avatar_url || 'assets/media/stoic_main_logo.png';
+      document.getElementById('profStoicId').textContent = prof.stoic_id || 'STOIC-MEMBER';
+      document.getElementById('profFullName').textContent = prof.full_name || 'Member';
+      document.getElementById('profExpertise').textContent = prof.expertise_field || 'General Inquiry';
+      document.getElementById('profRegion').textContent = `Region: ${prof.pic_region || prof.region || 'National'}`;
+      // Render Bio (maks. 100 char)
+      const bioEl = document.getElementById('profBio');
+      if (prof.bio && prof.bio.trim()) {
+        bioEl.textContent = prof.bio.trim().slice(0, 100);
+        bioEl.style.display = 'block';
+      } else {
+        bioEl.style.display = 'none';
+      }
+
+      // Render Social Media Link
+      const PLATFORM_LABELS = {
+        instagram: 'Instagram',
+        linkedin: 'LinkedIn',
+        discord: 'Discord',
+        github: 'GitHub',
+        x: 'X (Twitter)',
+        facebook: 'Facebook',
+        tiktok: 'TikTok',
+        youtube: 'YouTube',
+        threads: 'Threads',
+        researchgate: 'ResearchGate',
+        orcid: 'ORCID'
+      };
+      const socialWrap = document.getElementById('profSocialWrap');
+      if (prof.social_platform && prof.social_url) {
+        const pName = PLATFORM_LABELS[prof.social_platform.toLowerCase()] || prof.social_platform;
+        socialWrap.innerHTML = `<a href="${esc(prof.social_url)}" target="_blank" rel="noopener noreferrer" class="social-link-pill">🔗 ${esc(pName)} Profile ↗</a>`;
+        socialWrap.style.display = 'block';
+      } else {
+        socialWrap.style.display = 'none';
+      }
+
+      // Badges
+      const badges = Array.isArray(prof.featured_badges) ? prof.featured_badges : ['verified_member'];
+      document.getElementById('profBadgesRow').innerHTML = badges
+        .map(id => `<span class="badge-pill">${esc(BADGE_MAP[id] || id)}</span>`)
+        .join('');
+
+      // Role Styling
+      const role = (prof.classification || 'member').toLowerCase();
+      const roleBox = document.getElementById('profRoleBanner');
+      const rTitle = document.getElementById('profRoleTitle');
+      const rSub = document.getElementById('profRoleSub');
+      const orgLabel = document.getElementById('profOrgLabel');
+      const orgVal = document.getElementById('profOrgValue');
+
+      if (role === 'affiliation') {
+        roleBox.style.cssText = 'padding:10px 14px;border-radius:10px;font-size:12px;background:rgba(203,213,225,0.18);border:1px solid #cbd5e1;color:#f1f5f9;';
+        rTitle.textContent = 'AFFILIATION PARTNER';
+        rSub.textContent = 'Corporate & Institutional Sponsor';
+        orgLabel.textContent = 'Company';
+        orgVal.textContent = prof.company_name || prof.institution || '-';
+      } else if (role === 'teacher') {
+        roleBox.style.cssText = 'padding:10px 14px;border-radius:10px;font-size:12px;background:rgba(16,185,129,0.18);border:1px solid #10b981;color:#a7f3d0;';
+        rTitle.textContent = 'TEACHER / MENTOR';
+        rSub.textContent = 'Academic & Research Supervisor';
+        orgLabel.textContent = 'Education';
+        orgVal.textContent = prof.education_history || '-';
+      } else if (role === 'council' || role === 'administrator') {
+        roleBox.style.cssText = 'padding:10px 14px;border-radius:10px;font-size:12px;background:rgba(239,68,68,0.2);border:1px solid #ef4444;color:#fecaca;';
+        rTitle.textContent = role.toUpperCase();
+        rSub.textContent = 'Consortium Governance Board';
+        orgLabel.textContent = 'Institution';
+        orgVal.textContent = prof.institution || '-';
+      } else {
+        rTitle.textContent = role.toUpperCase();
+        rSub.textContent = 'Verified Student Investigator';
+        orgLabel.textContent = 'School';
+        orgVal.textContent = prof.institution || '-';
+      }
+
+      const formatBday = (raw) => {
+        const s = String(raw || '').trim();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+          const [, mm, dd] = s.split('-');
+          return `${dd}/${mm}`;
+        }
+        return s || '-';
+      };
+
+      document.getElementById('profBirthday').textContent = formatBday(prof.birthday_ddmm);
+      document.getElementById('profHobby').textContent = prof.hobby || '-';
+      document.getElementById('profDream').textContent = prof.dream || '-';
+      document.getElementById('profMerit').textContent = `${(prof.merit_points || 0).toLocaleString()} PTS`;
+
+      // Render Contributions CV
+      const contribs = Array.isArray(prof.contributions) ? prof.contributions : [];
+      document.getElementById('cvCountPill').textContent = `${contribs.length} ITEMS`;
+      const cvListEl = document.getElementById('profContributionsList');
+      cvListEl.innerHTML = contribs.length
+        ? contribs.map(c => `
+            <div class="cv-item">
+              <span class="cv-type">${esc(c.type)}</span>
+              <div style="font-size:15px; font-weight:600; color:#fff; margin-top:2px;">${esc(c.eventName)}</div>
+              <div style="font-size:12.5px; color:#cbd5e1;">Organizer: ${esc(c.organizer)}</div>
+              ${c.description ? `<p style="font-size:13px; color:#94a3b8; margin-top:4px;">${esc(c.description)}</p>` : ''}
+              ${c.skills?.length ? `<div class="skill-tags">${c.skills.map(s => `<span class="skill-tag">${esc(s)}</span>`).join('')}</div>` : ''}
+              ${c.attachmentUrl ? `<a href="${c.attachmentUrl}" target="_blank" rel="noopener" style="font-size:12px; color:#93c5fd; text-decoration:underline; margin-top:4px;">Lihat Bukti Lampiran (${esc(c.attachmentName || 'File')}) ↗</a>` : ''}
+            </div>
+          `).join('')
+        : '<p class="empty-state">Belum ada riwayat kontribusi publik yang dicantumkan.</p>';
+
+      // Load Projects & Publications milik user
+      const cleanName = (prof.full_name || '').toLowerCase().trim();
+      const [{ data: allProjs }, { data: allPubs }] = await Promise.all([
+        supabase.from('projects').select('*').order('updated_at', { ascending: false }),
+        supabase.from('publications').select('*').order('created_at', { ascending: false })
+      ]);
+
+      const userProjs = (allProjs || []).filter(p =>
+        String(p.creator_id) === String(prof.id) ||
+        String(p.leader_id) === String(prof.id) ||
+        (cleanName && (p.researchers || '').toLowerCase().includes(cleanName))
+      );
+
+      document.getElementById('projCountPill').textContent = `${userProjs.length} PROJECTS`;
+      document.getElementById('profProjectsList').innerHTML = userProjs.length
+        ? userProjs.map(p => `
+            <div class="cv-item">
+              <div style="display:flex; justify-content:space-between; gap:8px;">
+                <span class="cv-type">${esc(p.tag || p.entry_type || 'PROJECT')}</span>
+                <span style="font-size:11px; color:#94a3b8;">${esc(p.status)} (${p.progress ?? 0}%)</span>
+              </div>
+              <div style="font-size:14.5px; font-weight:600; color:#fff;">${esc(p.title)}</div>
+              <p style="font-size:12.5px; color:#94a3b8;">${esc(p.readme_summary || p.summary || '')}</p>
+            </div>
+          `).join('')
+        : '<p class="empty-state">Belum ada proyek yang tercatat.</p>';
+
+      const userPubs = (allPubs || []).filter(pub =>
+        cleanName && (pub.author_name || '').toLowerCase().includes(cleanName)
+      );
+
+      document.getElementById('pubCountPill').textContent = `${userPubs.length} WORKS`;
+      document.getElementById('profPublicationsList').innerHTML = userPubs.length
+        ? userPubs.map(pub => `
+            <div class="cv-item">
+              <span class="cv-type">${esc(pub.category || 'PUBLICATION')}</span>
+              <div style="font-size:14.5px; font-weight:600; color:#fff;">${esc(pub.title)}</div>
+              <p style="font-size:12.5px; color:#94a3b8;">${esc(pub.summary || '')}</p>
+              ${pub.file_url ? `<a href="${pub.file_url}" target="_blank" rel="noopener" style="font-size:12px; color:#93c5fd; text-decoration:underline;">Buka Dokumen Publikasi ↗</a>` : ''}
+            </div>
+          `).join('')
+        : '<p class="empty-state">Belum ada paper atau artikel yang diterbitkan.</p>';
+    });
+    // === AMBIENT FLOWING PARTICLES BACKGROUND ===
+      const canvas = document.getElementById('bgParticleCanvas');
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        const particles = [];
+        const particleCount = 65;
+
+        const resizeCanvas = () => {
+          canvas.width = window.innerWidth;
+          canvas.height = window.innerHeight;
+        };
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        for (let i = 0; i < particleCount; i++) {
+          particles.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            r: Math.random() * 2.2 + 1.2,
+            vx: (Math.random() - 0.5) * 0.35,
+            vy: -(Math.random() * 0.65 + 0.25),
+            alpha: Math.random() * 0.55 + 0.35
+          });
+        }
+
+        function animateParticles() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+          for (let i = 0; i < particles.length; i++) {
+            const p = particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+
+            if (p.y < -10) {
+              p.y = canvas.height + 10;
+              p.x = Math.random() * canvas.width;
+            }
+            if (p.x < -10) p.x = canvas.width + 10;
+            if (p.x > canvas.width + 10) p.x = -10;
+
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(147, 197, 253, ${p.alpha})`;
+            ctx.shadowColor = 'rgba(147, 197, 253, 0.8)';
+            ctx.shadowBlur = 8;
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            for (let j = i + 1; j < particles.length; j++) {
+              const p2 = particles[j];
+              const dist = Math.hypot(p.x - p2.x, p.y - p2.y);
+              if (dist < 135) {
+                ctx.beginPath();
+                ctx.moveTo(p.x, p.y);
+                ctx.lineTo(p2.x, p2.y);
+                ctx.strokeStyle = `rgba(147, 197, 253, ${0.22 * (1 - dist / 135)})`;
+                ctx.lineWidth = 0.9;
+                ctx.stroke();
+              }
+            }
+          }
+          requestAnimationFrame(animateParticles);
+        }
+        animateParticles();
+      }
+  </script>
+</body>
+</html>

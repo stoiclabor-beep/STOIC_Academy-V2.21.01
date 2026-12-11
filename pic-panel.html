@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>STOIC | Regional PIC Panel</title>
+
+  <link rel="icon" type="image/png" href="assets/media/stoic_ico.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="admin.css">
+  <style>
+    .suggest-wrapper { position: relative; }
+    .suggest-dropdown {
+      position: absolute; top: 100%; left: 0; right: 0; z-index: 40;
+      background: #0d1017; border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 8px; max-height: 210px; overflow-y: auto; display: none;
+      margin-top: 4px; box-shadow: 0 12px 30px rgba(0,0,0,0.65);
+    }
+    .suggest-dropdown.is-open { display: block; }
+    .suggest-item {
+      padding: 9px 12px; cursor: pointer; border-bottom: 1px solid rgba(255,255,255,0.06);
+      font-size: 12.5px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .suggest-item:hover { background: rgba(255,255,255,0.08); }
+    .suggest-item small { color: #94a3b8; display: block; font-size: 11px; }
+  </style>
+</head>
+<body>
+
+  <div class="auth-guard-screen" id="picGuardScreen">
+    <div class="guard-box">
+      <div class="guard-spinner"></div>
+      <p>Verifying Regional PIC Clearance...</p>
+    </div>
+  </div>
+
+  <div class="bg-grid"></div>
+
+  <div class="admin-shell" id="picShell" style="display: none;">
+
+    <aside class="admin-sidebar">
+      <div class="sidebar-brand">
+        <img src="assets/media/stoic_main_logo.png" alt="STOIC Logo" class="sidebar-logo">
+        <div>
+          <span class="brand-tag" style="color: #93c5fd;">REGIONAL OBSERVATOR</span>
+          <h2>PIC Panel</h2>
+        </div>
+      </div>
+
+      <!-- HANYA 2 TAB -->
+      <nav class="sidebar-nav">
+        <button class="nav-tab is-active" data-target="tab-merit-commit">
+          <span>01</span> Merit Commit
+        </button>
+        <button class="nav-tab" data-target="tab-pic-management">
+          <span>02</span> PIC Management
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="admin-identity">
+          <span class="status-dot" style="background: #3b82f6;"></span>
+          <div>
+            <strong id="picNameDisplay">Regional PIC</strong>
+            <small id="picRegionBadge">Region: Bogor / Sukabumi</small>
+          </div>
+        </div>
+        <a href="dashboard.html" class="back-home-btn" style="margin-bottom: 8px; text-align: center;">Personal Dashboard ↗</a>
+        <a href="home.html" class="back-home-btn">← Return to Portal</a>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <header class="admin-topbar">
+        <div>
+          <span class="topbar-eyebrow">REGIONAL FIELD OBSERVATION &amp; COMMIT SYSTEM</span>
+          <h1 id="picPageTitle">Merit Commit</h1>
+        </div>
+        <div class="topbar-toast" id="picToast"></div>
+      </header>
+
+      <!-- ==================== TAB 1: MERIT COMMIT ==================== -->
+      <section class="admin-panel-section is-active" id="tab-merit-commit">
+        <div class="two-col-layout">
+
+          <!-- Form Pengajuan Kinerja Real-Life Member -->
+          <div class="glass-card">
+            <div class="card-header-row">
+              <div>
+                <h3>Submit Real-Life Merit Commit</h3>
+                <p class="card-sub">Laporkan observasi kinerja lapangan member beserta bukti PDF kepada Council Admin.</p>
+              </div>
+            </div>
+
+            <form id="meritCommitForm" class="admin-form">
+              <input type="hidden" id="selectedMemberId" required>
+
+              <!-- Nama Member dengan Suggested Autocomplete -->
+              <div class="form-group suggest-wrapper">
+                <label for="memberSuggestInput">Nama Member (Ketik untuk melihat saran) *</label>
+                <input type="text" id="memberSuggestInput" autocomplete="off" placeholder="Ketik nama member atau institusi..." required>
+                <div class="suggest-dropdown" id="memberSuggestList"></div>
+                <small id="selectedMemberMeta" style="color: #86efac; margin-top: 4px; display: block;"></small>
+              </div>
+
+              <div class="form-row-2">
+                <!-- Region (Bogor / Sukabumi) -->
+                <div class="form-group">
+                  <label for="picRegionSelect">Regional Observator *</label>
+                  <select id="picRegionSelect" required>
+                    <option value="Bogor">Bogor</option>
+                    <option value="Sukabumi">Sukabumi</option>
+                  </select>
+                </div>
+
+                <!-- Ajuan Kenaikan Merit -->
+                <div class="form-group">
+                  <label for="proposedMeritInput">Ajuan Kenaikan Merit (+PTS) *</label>
+                  <input type="number" id="proposedMeritInput" min="1" max="500" value="15" required>
+                </div>
+              </div>
+
+              <!-- Empiric Reason -->
+              <div class="form-group">
+                <label for="empiricReasonInput">Empiric Reason (Observasi Kinerja Nyata) *</label>
+                <textarea id="empiricReasonInput" rows="4" placeholder="Jelaskan indikator empiris, kegiatan nyata di lapangan, tanggal pelaksanaan, dan dampak kontribusi member..." required></textarea>
+              </div>
+
+              <!-- Upload Bukti PDF -->
+              <div class="form-group">
+                <label for="evidencePdfInput">Bukti Dokumentasi (Wajib PDF) *</label>
+                <input type="file" id="evidencePdfInput" accept=".pdf,application/pdf" class="file-input" required>
+              </div>
+
+              <button type="submit" class="primary-btn" id="submitMeritCommitBtn">Commit Merit Report to Admin</button>
+            </form>
+          </div>
+
+          <!-- Riwayat Merit Commit yang Dikirim PIC -->
+          <div class="glass-card">
+            <div class="card-header-row">
+              <h3>Submitted Merit Commits</h3>
+              <span class="badge-pill" id="picCommitHistoryBadge">0 REPORTS</span>
+            </div>
+            <div class="managed-list" id="picMeritHistoryList">
+              <p class="empty-note">Belum ada laporan merit commit yang dikirim.</p>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: PIC MANAGEMENT (PROJECT, PROGRAM, DELEGATES) ==================== -->
+      <section class="admin-panel-section" id="tab-pic-management">
+        <div class="two-col-layout">
+
+          <div class="glass-card">
+            <div class="card-header-row">
+              <div>
+                <h3>Commit Update: Project, Program &amp; Delegates</h3>
+                <p class="card-sub">Ajukan pembaruan proyek aktif, program masyarakat, atau penugasan delegasi regional (Artikel &amp; Source Database dikelola eksklusif oleh Admin).</p>
+              </div>
+            </div>
+
+            <form id="picOpsCommitForm" class="admin-form">
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="picTargetScope">Kategori Update *</label>
+                  <select id="picTargetScope">
+                    <option value="project">Current Project Update</option>
+                    <option value="program">Program Masyarakat Update</option>
+                    <option value="delegates">Delegates &amp; Contingent Roster</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="picActionMode">Mode Commit *</label>
+                  <select id="picActionMode">
+                    <option value="update">Update Existing</option>
+                    <option value="new">Propose New Entry</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Pilih Record Existing (jika Update) -->
+              <div class="form-group" id="existingTargetGroup">
+                <label for="picExistingRecordSelect">Pilih Item Target</label>
+                <select id="picExistingRecordSelect"></select>
+              </div>
+
+              <div class="form-group">
+                <label for="picEntityTitle">Judul Project / Program / Kontingen *</label>
+                <input type="text" id="picEntityTitle" placeholder="e.g. Bogor Peatland Telemetry / Delegasi OSN Regional" required>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="picEntityPersonnel">Peneliti / Koordinator / Daftar Delegasi *</label>
+                  <input type="text" id="picEntityPersonnel" placeholder="Nama lengkap anggota terlibat..." required>
+                </div>
+                <div class="form-group">
+                  <label for="picEntityProgress">Progress / Status Lapangan (%)</label>
+                  <input type="number" id="picEntityProgress" min="0" max="100" value="50">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="picEntityNotes">Detail Perubahan &amp; Alasan Commit *</label>
+                <textarea id="picEntityNotes" rows="3" placeholder="Rincian pembaruan lapangan dari regional..." required></textarea>
+              </div>
+
+              <button type="submit" class="primary-btn" id="submitPicOpsBtn">Send Commit to Council Admin</button>
+            </form>
+          </div>
+
+          <div class="glass-card">
+            <div class="card-header-row">
+              <h3>Operational Commits Queue</h3>
+              <span class="badge-pill">SENT TO ADMIN</span>
+            </div>
+            <div class="managed-list" id="picOpsHistoryList">
+              <p class="empty-note">Belum ada operational commit yang dikirim.</p>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const SUPABASE_URL = 'https://pkhvqhfjxthhrfdldrqq.supabase.co';
+      const SUPABASE_ANON_KEY = 'sb_publishable_GeUb7P-jm3HSKijAl36ZeA_rPb_c9mZ';
+      const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+      const guardEl = document.getElementById('picGuardScreen');
+      const shellEl = document.getElementById('picShell');
+      const toastEl = document.getElementById('picToast');
+
+      const showToast = (msg, isErr = false) => {
+        toastEl.textContent = msg;
+        toastEl.className = `topbar-toast ${isErr ? 'is-error' : 'is-visible'}`;
+        setTimeout(() => { toastEl.className = 'topbar-toast'; }, 3500);
+      };
+
+      // 1. Proteksi Akses PIC Panel (Administrator & Council)
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session || !session.user) {
+        window.location.replace('home.html');
+        return;
+      }
+
+      const { data: picProfile, error: profErr } = await sb
+        .from('profiles')
+        .select('*')
+        .eq('id', session.user.id)
+        .single();
+
+      const allowed = picProfile && (
+        ['administrator', 'council'].includes(picProfile.classification) ||
+        picProfile.role === 'admin'
+      );
+
+      if (profErr || !allowed) {
+        window.location.replace('home.html');
+        return;
+      }
+
+      document.getElementById('picNameDisplay').textContent = picProfile.full_name;
+      if (picProfile.region) {
+        document.getElementById('picRegionBadge').textContent = `Region: ${picProfile.region}`;
+        document.getElementById('picRegionSelect').value = picProfile.region;
+      }
+
+      guardEl.style.display = 'none';
+      shellEl.style.display = 'grid';
+
+      // 2. Navigasi 2 Tab
+      document.querySelectorAll('.nav-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('is-active'));
+          document.querySelectorAll('.admin-panel-section').forEach(s => s.classList.remove('is-active'));
+          tab.classList.add('is-active');
+          document.getElementById(tab.dataset.target).classList.add('is-active');
+          document.getElementById('picPageTitle').textContent = tab.textContent.replace(/^\d+\s*/, '');
+        });
+      });
+
+      // 3. Autocomplete Suggested Member di Tab 1
+      let memberDirectory = [];
+      const { data: members } = await sb
+        .from('profiles')
+        .select('id, full_name, institution, classification, merit_points, region')
+        .order('full_name');
+      memberDirectory = members || [];
+
+      const suggestInput = document.getElementById('memberSuggestInput');
+      const suggestList = document.getElementById('memberSuggestList');
+      const selectedIdInput = document.getElementById('selectedMemberId');
+      const selectedMetaEl = document.getElementById('selectedMemberMeta');
+
+      function renderSuggestions(query) {
+        const q = query.toLowerCase().trim();
+        const matches = memberDirectory.filter(m =>
+          (m.full_name || '').toLowerCase().includes(q) ||
+          (m.institution || '').toLowerCase().includes(q)
+        ).slice(0, 8);
+
+        if (!matches.length) {
+          suggestList.classList.remove('is-open');
+          return;
+        }
+
+        suggestList.innerHTML = matches.map(m => `
+          <div class="suggest-item" data-id="${m.id}">
+            <div>
+              <strong>${m.full_name}</strong>
+              <small>${m.institution} • ${(m.classification || 'guest').toUpperCase()}</small>
+            </div>
+            <span class="badge-pill">${m.merit_points || 0} PTS</span>
+          </div>
+        `).join('');
+        suggestList.classList.add('is-open');
+
+        suggestList.querySelectorAll('.suggest-item').forEach(item => {
+          item.addEventListener('click', () => {
+            const chosen = memberDirectory.find(x => x.id === item.dataset.id);
+            if (!chosen) return;
+            selectedIdInput.value = chosen.id;
+            suggestInput.value = chosen.full_name;
+            selectedMetaEl.textContent = `Terpilih: ${chosen.full_name} (${chosen.institution} • Saldo saat ini: ${chosen.merit_points || 0} PTS)`;
+            suggestList.classList.remove('is-open');
+          });
+        });
+      }
+
+      suggestInput.addEventListener('focus', () => renderSuggestions(suggestInput.value));
+      suggestInput.addEventListener('input', () => {
+        selectedIdInput.value = '';
+        selectedMetaEl.textContent = '';
+        renderSuggestions(suggestInput.value);
+      });
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.suggest-wrapper')) suggestList.classList.remove('is-open');
+      });
+
+      // 4. Submit Form Merit Commit (Tab 1)
+      document.getElementById('meritCommitForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const memberId = selectedIdInput.value;
+        const memberName = suggestInput.value.trim();
+        const region = document.getElementById('picRegionSelect').value;
+        const pts = parseInt(document.getElementById('proposedMeritInput').value, 10);
+        const reason = document.getElementById('empiricReasonInput').value.trim();
+        const pdfFile = document.getElementById('evidencePdfInput').files[0];
+
+        if (!memberId) {
+          showToast('Pilih nama member dari daftar saran terlebih dahulu.', true);
+          return;
+        }
+        if (!pdfFile) {
+          showToast('Wajib melampirkan bukti file PDF.', true);
+          return;
+        }
+
+        const btn = document.getElementById('submitMeritCommitBtn');
+        btn.disabled = true;
+        btn.textContent = 'Uploading PDF & Committing...';
+
+        const cleanName = pdfFile.name.replace(/\s+/g, '_');
+        const path = `merit_evidence/${region.toLowerCase()}/${Date.now()}_${cleanName}`;
+        const { error: upErr } = await sb.storage.from('stoic-papers').upload(path, pdfFile);
+
+        if (upErr) {
+          showToast(`Upload gagal: ${upErr.message}`, true);
+          btn.disabled = false;
+          btn.textContent = 'Commit Merit Report to Admin';
+          return;
+        }
+
+        const { data: pubUrl } = sb.storage.from('stoic-papers').getPublicUrl(path);
+
+        const { error: insErr } = await sb.from('merit_commits').insert({
+          member_id: memberId,
+          member_name: memberName,
+          region,
+          proposed_points: pts,
+          empiric_reason: reason,
+          evidence_pdf_url: pubUrl.publicUrl,
+          submitted_by_id: session.user.id,
+          submitted_by_name: `${picProfile.full_name} (PIC ${region})`,
+          status: 'pending'
+        });
+
+        btn.disabled = false;
+        btn.textContent = 'Commit Merit Report to Admin';
+
+        if (insErr) {
+          showToast(insErr.message, true);
+        } else {
+          e.target.reset();
+          selectedIdInput.value = '';
+          selectedMetaEl.textContent = '';
+          showToast('Merit commit berhasil dikirim ke Council Admin!');
+          loadPicHistory();
+        }
+      });
+
+      // 5. Tab 2: PIC Management (Project, Program, Delegates)
+      let projectsCache = [];
+      let programsCache = [];
+
+      async function loadOperationalTargets() {
+        const { data: projs } = await sb.from('projects').select('id, title, researchers, progress');
+        const { data: progs } = await sb.from('community_programs').select('id, title');
+        projectsCache = projs || [];
+        programsCache = progs || [];
+        refreshTargetDropdown();
+      }
+
+      function refreshTargetDropdown() {
+        const scope = document.getElementById('picTargetScope').value;
+        const mode = document.getElementById('picActionMode').value;
+        const groupEl = document.getElementById('existingTargetGroup');
+        const selEl = document.getElementById('picExistingRecordSelect');
+
+        if (mode === 'new' || scope === 'delegates') {
+          groupEl.style.display = 'none';
+          return;
+        }
+
+        groupEl.style.display = 'flex';
+        const sourceList = scope === 'project' ? projectsCache : programsCache;
+        selEl.innerHTML = sourceList.map(item => `<option value="${item.id}">${item.title}</option>`).join('');
+      }
+
+      document.getElementById('picTargetScope').addEventListener('change', refreshTargetDropdown);
+      document.getElementById('picActionMode').addEventListener('change', refreshTargetDropdown);
+
+      document.getElementById('picOpsCommitForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const scope = document.getElementById('picTargetScope').value;
+        const mode = document.getElementById('picActionMode').value;
+        const region = document.getElementById('picRegionSelect').value;
+        const recordId = document.getElementById('picExistingRecordSelect').value || null;
+        const title = document.getElementById('picEntityTitle').value.trim();
+        const personnel = document.getElementById('picEntityPersonnel').value.trim();
+        const progress = parseInt(document.getElementById('picEntityProgress').value, 10) || 0;
+        const notes = document.getElementById('picEntityNotes').value.trim();
+
+        const btn = document.getElementById('submitPicOpsBtn');
+        btn.disabled = true;
+        btn.textContent = 'Sending Commit...';
+
+        const proposedChanges = scope === 'project'
+          ? { title, researchers: personnel, progress, readme_summary: notes }
+          : { title, description: `${notes} | Tim/Delegasi (${region}): ${personnel}` };
+
+        const { error } = await sb.from('project_commits').insert({
+          target_type: scope === 'project' ? 'project' : 'community_program',
+          action_mode: scope === 'delegates' ? 'new' : mode,
+          target_record_id: (mode === 'update' && scope !== 'delegates') ? recordId : null,
+          project_title: `[PIC ${region} • ${scope.toUpperCase()}] ${title}`,
+          submitted_by: `${picProfile.full_name} (PIC ${region})`,
+          reason: notes,
+          proposed_changes: proposedChanges,
+          status: 'pending'
+        });
+
+        btn.disabled = false;
+        btn.textContent = 'Send Commit to Council Admin';
+
+        if (error) {
+          showToast(error.message, true);
+        } else {
+          e.target.reset();
+          showToast('Operational commit dikirim ke Council Admin!');
+          loadPicHistory();
+        }
+      });
+
+      // 6. Load Riwayat Commit PIC
+      async function loadPicHistory() {
+        const { data: mCommits } = await sb
+          .from('merit_commits')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(20);
+
+        const mList = mCommits || [];
+        document.getElementById('picCommitHistoryBadge').textContent = `${mList.length} REPORTS`;
+        const mContainer = document.getElementById('picMeritHistoryList');
+        mContainer.innerHTML = mList.length ? mList.map(c => `
+          <div class="list-item-card">
+            <div>
+              <strong>${c.member_name} <span style="color:#fcd34d;">(+${c.proposed_points} PTS)</span></strong>
+              <small>Region: ${c.region} • "${c.empiric_reason}"</small>
+              <small><a href="${c.evidence_pdf_url}" target="_blank" style="color:#93c5fd;">Bukti PDF ↗</a></small>
+            </div>
+            <span class="badge-pill" style="color:${c.status === 'approved' ? '#86efac' : c.status === 'rejected' ? '#fca5a5' : '#fde047'};">${c.status.toUpperCase()}</span>
+          </div>
+        `).join('') : '<p class="empty-note">Belum ada laporan merit commit.</p>';
+
+        const { data: opsCommits } = await sb
+          .from('project_commits')
+          .select('*')
+          .ilike('submitted_by', `%${picProfile.full_name}%`)
+          .order('created_at', { ascending: false })
+          .limit(15);
+
+        const opsContainer = document.getElementById('picOpsHistoryList');
+        opsContainer.innerHTML = (opsCommits && opsCommits.length) ? opsCommits.map(o => `
+          <div class="list-item-card">
+            <div>
+              <strong>${o.project_title}</strong>
+              <small>${o.reason}</small>
+            </div>
+            <span class="badge-pill">${o.status.toUpperCase()}</span>
+          </div>
+        `).join('') : '<p class="empty-note">Belum ada operational commit yang dikirim.</p>';
+      }
+
+      await loadOperationalTargets();
+      await loadPicHistory();
+    });
+  </script>
+</body>
+</html>

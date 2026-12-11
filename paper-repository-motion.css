@@ -1,0 +1,305 @@
+* {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #050505;
+      color: #ffffff;
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* ===== CANVAS DIORAMA & ORNAMEN ANIMASI KATEGORI (SISI KANAN) ===== */
+    #categorySceneCanvas {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 65vw;
+      height: 100vh;
+      z-index: 3;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate3d(25px, 0, 0);
+      transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1),
+                  transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+      -webkit-mask-image: radial-gradient(
+        ellipse 82% 80% at 72% 52%,
+        rgba(0, 0, 0, 1) 25%,
+        rgba(0, 0, 0, 0.65) 62%,
+        transparent 96%
+      );
+      mask-image: radial-gradient(
+        ellipse 82% 80% at 72% 52%,
+        rgba(0, 0, 0, 1) 25%,
+        rgba(0, 0, 0, 0.65) 62%,
+        transparent 96%
+      );
+    }
+
+    #categorySceneCanvas.is-visible {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+
+    /* Cahaya kursor yang warnanya ikut menyesuaikan kategori aktif/hover */
+    .spotlight {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 8;
+      background: radial-gradient(
+        circle 440px at var(--mouse-x, 50%) var(--mouse-y, 50%),
+        rgba(var(--spot-rgb, 120, 175, 255), 0.11) 0%,
+        transparent 75%
+      );
+    }
+
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      background-image: 
+        linear-gradient(to right, rgba(255,255,255,0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px);
+      background-size: 12vw 100%;
+      pointer-events: none;
+    }
+
+    .bg-grid::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, transparent 30%, #050505 90%);
+    }
+
+    #particleFieldCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 15;
+      pointer-events: none;
+    }
+
+    /* Navbar Atas */
+    .sub-navbar {
+      position: relative;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 28px 60px 14px;
+      font-size: 12px;
+      letter-spacing: 1.5px;
+    }
+
+    .back-btn {
+      color: rgba(255, 255, 255, 0.6);
+      text-decoration: none;
+      transition: color 0.25s ease;
+    }
+
+    .back-btn:hover {
+      color: #ffffff;
+    }
+
+    .division-code {
+      color: rgba(255, 255, 255, 0.35);
+    }
+
+    /* Kontainer Utama */
+    .page-container {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      padding: 0 60px 80px;
+    }
+
+    /* Baris Judul + Deretan Kategori Horizontal */
+    .title-and-categories-bar {
+      display: flex;
+      align-items: center;
+      gap: 36px;
+      margin-bottom: 44px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      opacity: 0;
+      transform: translateY(14px);
+      animation: fadeUp 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.1s forwards;
+    }
+
+    .page-title {
+      font-size: clamp(2.1rem, 3.4vw, 3rem);
+      font-weight: 400;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .category-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      overflow-x: auto;
+      padding: 6px 4px;
+      scrollbar-width: none;
+      -webkit-mask-image: linear-gradient(
+        to right,
+        transparent 0%,
+        #000 2%,
+        #000 96%,
+        transparent 100%
+      );
+      mask-image: linear-gradient(
+        to right,
+        transparent 0%,
+        #000 2%,
+        #000 96%,
+        transparent 100%
+      );
+    }
+
+    .category-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .cat-pill {
+      appearance: none;
+      background: rgba(14, 15, 20, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: rgba(255, 255, 255, 0.68);
+      font-family: 'Inter', sans-serif;
+      font-size: 12.5px;
+      font-weight: 400;
+      letter-spacing: 0.01em;
+      padding: 9px 18px;
+      border-radius: 999px;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .cat-pill:hover {
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.55);
+      background: rgba(25, 28, 38, 0.92);
+      transform: translateY(-2px);
+    }
+
+    .cat-pill.is-active {
+      color: #050505;
+      background: #ffffff;
+      border-color: #ffffff;
+      font-weight: 500;
+    }
+
+    /* Daftar Arsip Paper */
+    .repo-list {
+      max-width: 1280px;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeUp 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.25s forwards;
+    }
+
+    .repo-row {
+      display: grid;
+      grid-template-columns: 120px 1fr 240px 80px;
+      align-items: center;
+      gap: 24px;
+      padding: 24px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      text-decoration: none;
+      color: #ffffff;
+      transition: background 0.3s ease, padding-left 0.3s ease;
+    }
+
+    .repo-row:hover {
+      background: rgba(255, 255, 255, 0.035);
+      padding-left: 26px;
+    }
+
+    .repo-row.is-hidden {
+      display: none;
+    }
+
+    .paper-id {
+      font-size: 12px;
+      letter-spacing: 1.5px;
+      color: rgba(180, 212, 255, 0.75);
+    }
+
+    .paper-info h3 {
+      font-size: 17px;
+      font-weight: 400;
+      margin-bottom: 6px;
+    }
+
+    .paper-info p {
+      font-size: 13px;
+      font-weight: 300;
+      color: rgba(255, 255, 255, 0.55);
+    }
+
+    .paper-domain {
+      font-size: 11px;
+      letter-spacing: 1.4px;
+      color: rgba(255, 255, 255, 0.5);
+      text-transform: uppercase;
+    }
+
+    .paper-action {
+      text-align: right;
+      font-size: 12px;
+      letter-spacing: 1px;
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    @keyframes fadeUp {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 960px) {
+      .title-and-categories-bar {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 18px;
+      }
+      .category-strip {
+        width: 100%;
+      }
+      .repo-row {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      .paper-action {
+        text-align: left;
+      }
+      .page-container, .sub-navbar {
+        padding-left: 30px;
+        padding-right: 30px;
+      }
+    }
+
+    /* Motion polish: quiet details, clean transitions, and reduced-motion support. */
+    .repo-row { position: relative; overflow: hidden; }
+    .repo-row::before {
+      content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px;
+      background: rgba(170, 205, 245, 0.7); transform: scaleY(0); transform-origin: bottom;
+      transition: transform 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .repo-row:hover::before { transform: scaleY(1); }
+    .repo-row.row-pop { animation: rowPop 0.58s cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: var(--row-delay, 0ms); }
+    #categorySceneCanvas, #particleFieldCanvas { will-change: opacity, transform; }
+    @keyframes rowPop { from { opacity: 0; transform: translate3d(0, 12px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }

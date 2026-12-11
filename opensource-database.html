@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>STOIC | Open-Source Database</title>
+  <link rel="icon" type="image/png" href="assets/media/stoic_ico.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      background-color: #050505;
+      color: #ffffff;
+      font-family: 'Inter', sans-serif;
+      height: 100%;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Spotlight kursor halus */
+    .spotlight {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+      background: radial-gradient(
+        circle 420px at var(--mouse-x, 50%) var(--mouse-y, 50%),
+        rgba(190, 225, 255, 0.09) 0%,
+        rgba(52, 211, 153, 0.04) 42%,
+        transparent 75%
+      );
+    }
+
+    /* Grid arsitektural khas STOIC */
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+      background-size: 12vw 100%;
+      pointer-events: none;
+    }
+
+    .bg-grid::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 42%, transparent 25%, #050505 88%);
+    }
+
+    /* Canvas Partikel: Zona Atas (Tenang) & Zona Bawah (Arus Sungai Cepat) */
+    #riverParticleCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    /* Garis batas horizon halus antara ruang atas dan arus sungai bawah */
+    .river-horizon-glow {
+      position: fixed;
+      left: 0;
+      right: 0;
+      top: 63vh;
+      height: 22vh;
+      z-index: 2;
+      pointer-events: none;
+      background: linear-gradient(
+        180deg,
+        transparent 0%,
+        rgba(145, 205, 255, 0.045) 35%,
+        rgba(52, 211, 153, 0.05) 65%,
+        transparent 100%
+      );
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    /* Navbar Atas */
+    .sub-navbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 28px 60px;
+      font-size: 12px;
+      letter-spacing: 1.5px;
+    }
+
+    .back-btn {
+      color: rgba(255, 255, 255, 0.6);
+      text-decoration: none;
+      transition: color 0.25s ease;
+    }
+
+    .back-btn:hover {
+      color: #ffffff;
+    }
+
+    .division-code {
+      color: rgba(255, 255, 255, 0.35);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+    }
+
+    /* Kontainer Tengah: Judul + 2 Box Pilihan Landscape Kecil */
+    .center-hub-stage {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 0 24px 14vh; /* Sedikit naik agar memberi ruang luas untuk sungai partikel di bawah */
+    }
+
+    .eyebrow-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 2.2px;
+      color: rgba(255, 255, 255, 0.5);
+      text-transform: uppercase;
+      margin-bottom: 16px;
+      opacity: 0;
+      transform: translateY(14px);
+      animation: fadeUpItem 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.1s forwards;
+    }
+
+    .eyebrow-tag .line {
+      width: 24px;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.45);
+    }
+
+    .main-center-title {
+      font-size: clamp(2.3rem, 4.4vw, 3.8rem);
+      font-weight: 400;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      color: #ffffff;
+      margin-bottom: 14px;
+      opacity: 0;
+      transform: translateY(18px);
+      animation: fadeUpItem 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.2s forwards;
+    }
+
+    .main-center-sub {
+      max-width: 540px;
+      font-size: 14px;
+      font-weight: 300;
+      line-height: 1.65;
+      color: rgba(255, 255, 255, 0.58);
+      margin-bottom: 34px;
+      opacity: 0;
+      transform: translateY(18px);
+      animation: fadeUpItem 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.3s forwards;
+    }
+
+    /* 2 Box Pilihan Landscape Kecil di Bawah Judul */
+    .dual-landscape-row {
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      gap: 18px;
+      width: 100%;
+      max-width: 680px;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeUpItem 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.4s forwards;
+    }
+
+    .landscape-choice-box {
+      position: relative;
+      flex: 1;
+      min-height: 92px;
+      padding: 18px 22px;
+      background: rgba(11, 13, 19, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      text-decoration: none;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      text-align: left;
+      overflow: hidden;
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.78);
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+                  border-color 0.3s ease,
+                  background 0.3s ease,
+                  box-shadow 0.35s ease;
+    }
+
+    /* Pendaran sinar putih halus saat hover */
+    .landscape-choice-box::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        circle at 85% 50%,
+        rgba(255, 255, 255, 0.14) 0%,
+        transparent 70%
+      );
+      opacity: 0;
+      transition: opacity 0.35s ease;
+      pointer-events: none;
+    }
+
+    .landscape-choice-box:hover {
+      transform: translateY(-4px);
+      border-color: rgba(255, 255, 255, 0.65);
+      background: rgba(20, 24, 34, 0.94);
+      box-shadow:
+        0 22px 48px rgba(0, 0, 0, 0.9),
+        0 0 28px rgba(255, 255, 255, 0.16);
+    }
+
+    .landscape-choice-box:hover::before {
+      opacity: 1;
+    }
+
+    .box-left-info {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .box-code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 1.6px;
+      color: rgba(190, 222, 255, 0.75);
+      text-transform: uppercase;
+    }
+
+    .box-title {
+      font-size: 17px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      color: #ffffff;
+    }
+
+    .box-desc {
+      font-size: 12px;
+      font-weight: 300;
+      color: rgba(255, 255, 255, 0.52);
+    }
+
+    .box-arrow-badge {
+      position: relative;
+      z-index: 2;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.75);
+      flex-shrink: 0;
+      transition: all 0.3s ease;
+    }
+
+    .landscape-choice-box:hover .box-arrow-badge {
+      background: #ffffff;
+      color: #050505;
+      border-color: #ffffff;
+      transform: translate(2px, -2px);
+      box-shadow: 0 0 16px rgba(255, 255, 255, 0.65);
+    }
+
+    /* Label indikator arus sungai bawah di pojok bawah */
+    .stream-telemetry-footer {
+      position: fixed;
+      bottom: 24px;
+      left: 60px;
+      right: 60px;
+      z-index: 12;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 1.6px;
+      color: rgba(255, 255, 255, 0.35);
+      pointer-events: none;
+    }
+
+    @keyframes fadeUpItem {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 720px) {
+      .sub-navbar {
+        padding: 22px 24px;
+      }
+      .dual-landscape-row {
+        flex-direction: column;
+        max-width: 420px;
+      }
+      .center-hub-stage {
+        padding-bottom: 10vh;
+      }
+      .stream-telemetry-footer {
+        left: 24px;
+        right: 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="spotlight" id="spotlight"></div>
+  <div class="bg-grid"></div>
+  <div class="river-horizon-glow" aria-hidden="true"></div>
+  <canvas id="riverParticleCanvas"></canvas>
+
+  <nav class="sub-navbar">
+    <a href="division.html?page=research" class="back-btn">← Back to Research &amp; Inquiry</a>
+    <span class="division-code">04 / OPEN-SOURCE DATABASE</span>
+  </nav>
+
+  <main class="center-hub-stage">
+    <div class="eyebrow-tag">
+      <span class="line"></span>
+      <span>CONSORTIUM DATA INFRASTRUCTURE</span>
+      <span class="line"></span>
+    </div>
+
+    <h1 class="main-center-title">Open-Source Database</h1>
+    <p class="main-center-sub">
+      Shared computational prompts, reproducible datasets, and open-access technical repositories maintained by STOIC researchers.
+    </p>
+
+    <!-- 2 BOX PILIHAN LANDSCAPE KECIL DI BAWAH JUDUL -->
+    <div class="dual-landscape-row" id="dualChoiceRow">
+      <a href="opensource-vault.html?view=prompt" class="landscape-choice-box" data-stream-boost="prompt">
+        <div class="box-left-info">
+          <span class="box-code">DB-01 // AI &amp; INQUIRY</span>
+          <span class="box-title">Prompt Repository</span>
+          <span class="box-desc">Structured research prompts &amp; synthesis templates</span>
+        </div>
+        <span class="box-arrow-badge">↗</span>
+      </a>
+
+      <a href="opensource-vault.html?view=source" class="landscape-choice-box" data-stream-boost="storage">
+        <div class="box-left-info">
+          <span class="box-code">DB-02 // DATASETS &amp; CODE</span>
+          <span class="box-title">Source Storage</span>
+          <span class="box-desc">Raw telemetry, scripts &amp; open-source archives</span>
+        </div>
+        <span class="box-arrow-badge">↗</span>
+      </a>
+    </div>
+  </main>
+
+  <div class="stream-telemetry-footer">
+    <span>UPPER FIELD: AMBIENT DRIFT</span>
+    <span>LOWER STREAM: HIGH-VELOCITY DATA CURRENT →</span>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const spotlight = document.getElementById('spotlight');
+      const canvas = document.getElementById('riverParticleCanvas');
+      const ctx = canvas.getContext('2d');
+      const choiceRow = document.getElementById('dualChoiceRow');
+
+      let width = (canvas.width = window.innerWidth);
+      let height = (canvas.height = window.innerHeight);
+
+      window.addEventListener('resize', () => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+        initParticles();
+      });
+
+      const mouse = { x: -9999, y: -9999, active: false };
+      let hoverSurge = 0; // Tambahan kecepatan arus sungai saat user hover ke salah satu box
+
+      document.addEventListener('mousemove', (e) => {
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+        mouse.active = true;
+
+        if (spotlight) {
+          spotlight.style.setProperty('--mouse-x', `${e.clientX}px`);
+          spotlight.style.setProperty('--mouse-y', `${e.clientY}px`);
+        }
+      });
+
+      document.addEventListener('mouseleave', () => {
+        mouse.active = false;
+      });
+
+      document.querySelectorAll('.landscape-choice-box').forEach((box) => {
+        box.addEventListener('mouseenter', () => { hoverSurge = 1; });
+        box.addEventListener('mouseleave', () => { hoverSurge = 0; });
+      });
+
+      // =========================================================================
+      // PARTIKEL 2 ZONA:
+      // 1. Zona Atas (0% - 62% tinggi layar): Mengalir pelan & tenang
+      // 2. Zona Sungai Bawah (63% - 100% tinggi layar): Mengalir deras seperti arus sungai
+      // =========================================================================
+      let ambientParticles = [];
+      let riverParticles = [];
+      let currentSurgeMultiplier = 1;
+
+      function getRiverTopY() {
+        if (choiceRow) {
+          const rect = choiceRow.getBoundingClientRect();
+          return Math.min(height * 0.78, rect.bottom + 36);
+        }
+        return height * 0.64;
+      }
+
+      function initParticles() {
+        ambientParticles = [];
+        riverParticles = [];
+
+        const riverStartY = getRiverTopY();
+
+        // 1. Partikel Atas (Aliran Biasa / Tenang)
+        const AMBIENT_COUNT = 95;
+        for (let i = 0; i < AMBIENT_COUNT; i++) {
+          ambientParticles.push({
+            x: Math.random() * width,
+            y: Math.random() * (riverStartY - 12),
+            vx: 0.45 + Math.random() * 0.75, // Kecepatan pelan normal
+            wavePhase: Math.random() * Math.PI * 2,
+            waveAmp: 0.15 + Math.random() * 0.3,
+            size: 1.0 + Math.random() * 1.1,
+            alpha: 0.2 + Math.random() * 0.28
+          });
+        }
+
+        // 2. Partikel Sungai Bawah (Arus Cepat & Padat)
+        const RIVER_COUNT = 260;
+        for (let i = 0; i < RIVER_COUNT; i++) {
+          const depthRatio = Math.random(); // 0 = permukaan arus, 1 = dasar arus
+          const bandHeight = Math.max(120, height - riverStartY);
+          const yPos = riverStartY + depthRatio * bandHeight;
+
+          // Bagian tengah arus sungai mengalir paling kencang
+          const centerFocus = 1 - Math.abs(depthRatio - 0.45);
+          const baseSpeed = 4.2 + centerFocus * 5.8 + Math.random() * 3.2;
+
+          riverParticles.push({
+            x: Math.random() * width,
+            y: yPos,
+            baseY: yPos,
+            depthRatio,
+            vx: baseSpeed,
+            streakLen: 6 + baseSpeed * 1.6, // Jejak garis arus memanjang
+            waveFreq: 0.008 + Math.random() * 0.008,
+            waveAmp: 4 + Math.random() * 9,
+            phase: Math.random() * Math.PI * 2,
+            size: 1.1 + Math.random() * 1.3,
+            alpha: 0.28 + centerFocus * 0.48,
+            isEmeraldTint: Math.random() < 0.28
+          });
+        }
+      }
+
+      function animate(time) {
+        ctx.clearRect(0, 0, width, height);
+
+        const riverStartY = getRiverTopY();
+        const targetSurge = hoverSurge ? 1.55 : 1.0;
+        currentSurgeMultiplier += (targetSurge - currentSurgeMultiplier) * 0.06;
+
+        // --- Gambar Zona Atas (Aliran Normal Pelan) ---
+        for (let i = 0; i < ambientParticles.length; i++) {
+          const p = ambientParticles[i];
+          p.x += p.vx;
+          p.y += Math.sin(time * 0.0012 + p.wavePhase) * p.waveAmp;
+
+          if (p.x > width + 20) {
+            p.x = -20;
+            p.y = Math.random() * (riverStartY - 14);
+          }
+
+          ctx.fillStyle = `rgba(185, 215, 250, ${p.alpha})`;
+          ctx.fillRect(p.x, p.y, p.size, p.size);
+        }
+
+        // --- Gambar Zona Bawah (Arus Sungai Cepat) ---
+        for (let i = 0; i < riverParticles.length; i++) {
+          const r = riverParticles[i];
+
+          // Aliran horizontal deras ke kanan
+          r.x += r.vx * currentSurgeMultiplier;
+
+          // Riak gelombang arus sungai
+          const riverWave = Math.sin(r.x * r.waveFreq + time * 0.0035 + r.phase) * r.waveAmp;
+          let targetY = r.baseY + riverWave;
+
+          // Interaksi riak air jika kursor mendekati arus sungai bawah
+          if (mouse.active && mouse.y >= riverStartY - 40) {
+            const dx = r.x - mouse.x;
+            const dy = targetY - mouse.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 150) {
+              const push = ((150 - dist) / 150) * 18;
+              targetY += (dy >= 0 ? push : -push);
+            }
+          }
+
+          r.y += (targetY - r.y) * 0.14;
+
+          if (r.x > width + 40) {
+            r.x = -40 - Math.random() * 60;
+          }
+
+          // Gambar partikel arus dengan ekor aliran halus (motion streak)
+          const tailWidth = r.streakLen * (0.85 + (currentSurgeMultiplier - 1) * 0.9);
+          const grad = ctx.createLinearGradient(r.x - tailWidth, r.y, r.x, r.y);
+
+          if (r.isEmeraldTint) {
+            grad.addColorStop(0, 'rgba(110, 231, 183, 0)');
+            grad.addColorStop(1, `rgba(167, 243, 208, ${r.alpha})`);
+          } else {
+            grad.addColorStop(0, 'rgba(185, 222, 255, 0)');
+            grad.addColorStop(1, `rgba(225, 240, 255, ${r.alpha})`);
+          }
+
+          ctx.fillStyle = grad;
+          ctx.fillRect(r.x - tailWidth, r.y, tailWidth, r.size);
+
+          // Titik kepala partikel yang lebih terang
+          ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(0.95, r.alpha + 0.25)})`;
+          ctx.fillRect(r.x, r.y, r.size * 1.15, r.size);
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      initParticles();
+      requestAnimationFrame(animate);
+    });
+  </script>
+</body>
+</html>
